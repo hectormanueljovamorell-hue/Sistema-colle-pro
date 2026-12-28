@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#161512">
 <link rel="manifest" href="./manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="./icon-192.png">
 <title>Colle Coach Pro — Gran Maestro Edition</title>
 <style>
   :root{
@@ -71,6 +74,7 @@
   .msg.u{background:var(--s2);justify-self:end}
   .msg.a{background:#1e2918;border:1px solid #3c5429}
   #aiFab{position:fixed;right:14px;bottom:14px;z-index:120;background:var(--ac);color:#14170f;border:none;border-radius:999px;padding:11px 15px;font-weight:700}
+  #installBtn{position:fixed;top:56px;right:14px;z-index:130;display:none;background:#e8b84b;color:#161512;border:none;border-radius:999px;padding:9px 14px;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,.4)}
 </style>
 </head>
 <body>
@@ -90,6 +94,8 @@
     <button data-tab="settings">⚙️ Ajustes</button>
   </nav>
 </header>
+
+<button id="installBtn" onclick="doInstall()">⬇ Instalar app</button>
 
 <main>
   <!-- VS COACH -->
@@ -291,8 +297,18 @@ const EXTRA_PUZZLES=[
   {title:'Mate en f7',tag:'Pack Offline',fen:'6k1/6pp/6n1/8/8/8/5Q2/6K1 w - - 0 1',sol:'f2f7',hint:'Dama a f7.'}
 ];
 
+/* =========================================================
+   CLASE CHESS — AHORA CON ENROQUE COMPLETO
+   Cambios respecto a tu versión original:
+   - pseudo(): genera movimientos de enroque corto y largo
+   - moves(): verifica que el rey no esté en jaque ni pase
+     por casilla atacada al enrocar
+   - apply(): mueve también la torre y actualiza castling
+   - undo(): restaura castling desde el historial
+   ========================================================= */
 class Chess{
   constructor(fen){this.load(fen||'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1')}
+
   load(fen){
     const [p,t,c,ep]=fen.trim().split(/\s+/);
     this.b=Array.from({length:8},()=>Array(8).fill(null));
@@ -303,18 +319,25 @@ class Chess{
         else{this.b[r][ci++]=(ch===ch.toUpperCase()?'w':'b')+ch.toUpperCase()}
       }
     });
-    this.turn=t||'w'; this.castling=c||'KQkq'; this.ep=(ep&&ep!=='-')?this.alg(ep):null; this.history=[];
+    this.turn=t||'w';
+    this.castling=c||'-';
+    this.ep=(ep&&ep!=='-')?this.alg(ep):null;
+    this.history=[];
   }
+
   alg(a){return {r:8-+a[1],c:'abcdefgh'.indexOf(a[0])}}
   rc(r,c){return 'abcdefgh'[c]+(8-r)}
   clone(){const o=new Chess();o.b=this.b.map(r=>r.slice());o.turn=this.turn;o.castling=this.castling;o.ep=this.ep?{...this.ep}:null;return o}
   inB(r,c){return r>=0&&r<8&&c>=0&&c<8}
+
   pseudo(col){
     const out=[];
     const add=(fr,fc,tr,tc,promo)=>{if(!this.inB(tr,tc))return false;const tg=this.b[tr][tc];if(tg&&tg[0]===col)return false;out.push({fr,fc,tr,tc,promo});return !tg};
+
     for(let r=0;r<8;r++)for(let c=0;c<8;c++){
       const p=this.b[r][c]; if(!p||p[0]!==col)continue;
       const t=p[1];
+
       if(t==='P'){
         const d=col==='w'?-1:1, st=col==='w'?6:1, pr=col==='w'?0:7;
         if(this.inB(r+d,c)&&!this.b[r+d][c]){
@@ -327,31 +350,122 @@ class Chess{
           if(tg&&tg[0]!==col)out.push({fr:r,fc:c,tr:nr,tc:nc,promo:nr===pr?'Q':undefined});
           else if(this.ep&&this.ep.r===nr&&this.ep.c===nc)out.push({fr:r,fc:c,tr:nr,tc:nc,ep:true});
         }
-      }else if(t==='N'){
+      }
+      else if(t==='N'){
         for(const[dr,dc]of[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]])add(r,c,r+dr,c+dc);
-      }else if(t==='B'||t==='R'||t==='Q'){
+      }
+      else if(t==='B'||t==='R'||t==='Q'){
         const dirs=[];
         if(t!=='R')dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
         if(t!=='B')dirs.push([-1,0],[1,0],[0,-1],[0,1]);
         for(const[dr,dc]of dirs){let nr=r+dr,nc=c+dc;while(add(r,c,nr,nc)){nr+=dr;nc+=dc}}
-      }else if(t==='K'){
+      }
+      else if(t==='K'){
+        // Movimientos normales del rey
         for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++)if(dr||dc)add(r,c,r+dr,c+dc);
+
+        /* ---- ENROQUE (NUEVO) ---- */
+        const cr=this.castling||'';
+        if(col==='w' && r===7 && c===4){
+          // Enroque corto blanco: e1->g1
+          if(cr.includes('K') && !this.b[7][5] && !this.b[7][6] && this.b[7][7]==='wR')
+            out.push({fr:7,fc:4,tr:7,tc:6,castle:'K'});
+          // Enroque largo blanco: e1->c1
+          if(cr.includes('Q') && !this.b[7][3] && !this.b[7][2] && !this.b[7][1] && this.b[7][0]==='wR')
+            out.push({fr:7,fc:4,tr:7,tc:2,castle:'Q'});
+        }
+        if(col==='b' && r===0 && c===4){
+          // Enroque corto negro: e8->g8
+          if(cr.includes('k') && !this.b[0][5] && !this.b[0][6] && this.b[0][7]==='bR')
+            out.push({fr:0,fc:4,tr:0,tc:6,castle:'k'});
+          // Enroque largo negro: e8->c8
+          if(cr.includes('q') && !this.b[0][3] && !this.b[0][2] && !this.b[0][1] && this.b[0][0]==='bR')
+            out.push({fr:0,fc:4,tr:0,tc:2,castle:'q'});
+        }
       }
     }
     return out;
   }
-  attacked(r,c,col){const opp=col==='w'?'b':'w';const g=this.clone();g.turn=opp;return g.pseudo(opp).some(m=>m.tr===r&&m.tc===c)}
-  inCheck(col){let kr=-1,kc=-1;for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(this.b[r][c]===col+'K'){kr=r;kc=c}return kr===-1?true:this.attacked(kr,kc,col)}
-  moves(col=this.turn){return this.pseudo(col).filter(m=>{const g=this.clone();g.apply(m);return !g.inCheck(col)})}
+
+  attacked(r,c,col){
+    const opp=col==='w'?'b':'w';
+    const g=this.clone(); g.turn=opp;
+    return g.pseudo(opp).some(m=>m.tr===r&&m.tc===c);
+  }
+
+  inCheck(col){
+    let kr=-1,kc=-1;
+    for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(this.b[r][c]===col+'K'){kr=r;kc=c}
+    return kr===-1?true:this.attacked(kr,kc,col);
+  }
+
+  moves(col=this.turn){
+    return this.pseudo(col).filter(m=>{
+      /* Filtro extra para enroque: rey no en jaque y no pasa por casilla atacada */
+      if(m.castle){
+        if(this.inCheck(col)) return false;
+        const passC = (m.castle==='K'||m.castle==='k') ? 5 : 3;
+        if(this.attacked(m.fr, passC, col)) return false;
+      }
+      const g=this.clone(); g.apply(m);
+      return !g.inCheck(col);
+    });
+  }
+
   apply(m){
     const p=this.b[m.fr][m.fc];
-    this.history.push({b:this.b.map(r=>r.slice()),turn:this.turn,ep:this.ep?{...this.ep}:null,uci:this.rc(m.fr,m.fc)+this.rc(m.tr,m.tc)});
-    this.b[m.tr][m.tc]=m.promo?(p[0]+m.promo):p; this.b[m.fr][m.fc]=null;
+    this.history.push({
+      b:this.b.map(r=>r.slice()),
+      turn:this.turn,
+      castling:this.castling,
+      ep:this.ep?{...this.ep}:null,
+      uci:this.rc(m.fr,m.fc)+this.rc(m.tr,m.tc)
+    });
+
+    /* ---- Enroque: mover también la torre ---- */
+    if(m.castle){
+      const isKingside = (m.castle==='K' || m.castle==='k');
+      const rookFromC = isKingside ? 7 : 0;
+      const rookToC   = isKingside ? 5 : 3;
+      this.b[m.fr][rookToC]   = this.b[m.fr][rookFromC];
+      this.b[m.fr][rookFromC] = null;
+    }
+
+    this.b[m.tr][m.tc]=m.promo?(p[0]+m.promo):p;
+    this.b[m.fr][m.fc]=null;
     if(m.ep)this.b[m.fr][m.tc]=null;
+
+    /* ---- Actualizar derechos de enroque ---- */
+    let c=(this.castling==='-')?'':this.castling;
+    if(p==='wK') c=c.replace(/[KQ]/g,'');
+    if(p==='bK') c=c.replace(/[kq]/g,'');
+    if(p==='wR'){
+      if(m.fr===7&&m.fc===0)c=c.replace(/Q/g,'');
+      if(m.fr===7&&m.fc===7)c=c.replace(/K/g,'');
+    }
+    if(p==='bR'){
+      if(m.fr===0&&m.fc===0)c=c.replace(/q/g,'');
+      if(m.fr===0&&m.fc===7)c=c.replace(/k/g,'');
+    }
+    /* Torres capturadas */
+    if(m.tr===7&&m.tc===0)c=c.replace(/Q/g,'');
+    if(m.tr===7&&m.tc===7)c=c.replace(/K/g,'');
+    if(m.tr===0&&m.tc===0)c=c.replace(/q/g,'');
+    if(m.tr===0&&m.tc===7)c=c.replace(/k/g,'');
+    this.castling=c||'-';
+
     this.ep=(p[1]==='P'&&Math.abs(m.tr-m.fr)===2)?{r:(m.fr+m.tr)/2,c:m.fc}:null;
     this.turn=this.turn==='w'?'b':'w';
   }
-  undo(){const h=this.history.pop();if(!h)return false;this.b=h.b;this.turn=h.turn;this.ep=h.ep;return true}
+
+  undo(){
+    const h=this.history.pop(); if(!h)return false;
+    this.b=h.b;
+    this.turn=h.turn;
+    this.castling=h.castling;
+    this.ep=h.ep;
+    return true;
+  }
 }
 
 const STATE=Object.assign({theme:'green',coords:true,botName:'Coach 1200',extraPuzzles:[],lastMatch:[]},JSON.parse(localStorage.getItem('colle_pro_v3')||'{}'));
@@ -359,27 +473,37 @@ const save=()=>localStorage.setItem('colle_pro_v3',JSON.stringify(STATE));
 
 function evalCp(g){
   let s=0;
-  for(let r=0;r<8;r++)for(let c=0;c<8;c++){const p=g.b[r][c];if(p)s+=(p[0]==='w'?1:-1)*(VAL[p[1]]||0)}
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+    const p=g.b[r][c]; if(!p)continue;
+    s+=(p[0]==='w'?1:-1)*(VAL[p[1]]||0);
+  }
+  /* Bonus por rey enrocado — anima al bot a enrocar */
+  if(g.b[7][6]==='wK'||g.b[7][2]==='wK') s+=30;
+  if(g.b[0][6]==='bK'||g.b[0][2]==='bK') s-=30;
   return s;
 }
+
 function bestMove(g,elo){
-  const ms=g.moves();if(!ms.length)return null;
+  const ms=g.moves(); if(!ms.length)return null;
   const noise=Math.max(0,(2200-elo)*0.45), isW=g.turn==='w';
   let best=ms[0], scBest=isW?-Infinity:Infinity;
   for(const m of ms){
-    const c=g.clone();c.apply(m);
+    const c=g.clone(); c.apply(m);
     const sc=evalCp(c)+(Math.random()*2-1)*noise;
     if(isW?sc>scBest:sc<scBest){scBest=sc;best=m}
   }
   return best;
 }
 
+/* drawBoard ahora soporta flip (para jugar con negras) */
 function drawBoard(id,g,opts={}){
-  const el=document.getElementById(id);if(!el)return;
+  const el=document.getElementById(id); if(!el)return;
   const t=THEMES[STATE.theme]||THEMES.green;
   const leg=opts.sel?g.moves().filter(m=>m.fr===opts.sel.r&&m.fc===opts.sel.c):[];
+  const flipped=opts.flip===true;
   const frag=document.createDocumentFragment();
-  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+  for(let i=0;i<8;i++)for(let j=0;j<8;j++){
+    const r=flipped?7-i:i, c=flipped?7-j:j;
     const sq=document.createElement('div');
     const light=(r+c)%2===0;
     sq.className='sq';
@@ -389,8 +513,8 @@ function drawBoard(id,g,opts={}){
     if(opts.hint&&((opts.hint.fr===r&&opts.hint.fc===c)||(opts.hint.tr===r&&opts.hint.tc===c)))sq.classList.add('hint');
     if(leg.some(m=>m.tr===r&&m.tc===c))sq.classList.add('leg');
     if(STATE.coords){
-      if(c===0){const s=document.createElement('span');s.className='coord-r';s.textContent=8-r;sq.appendChild(s)}
-      if(r===7){const s=document.createElement('span');s.className='coord-f';s.textContent='abcdefgh'[c];sq.appendChild(s)}
+      if(j===0){const s=document.createElement('span');s.className='coord-r';s.textContent=flipped?(r+1):(8-r);sq.appendChild(s)}
+      if(i===7){const s=document.createElement('span');s.className='coord-f';s.textContent=flipped?'hgfedcba'[c]:'abcdefgh'[c];sq.appendChild(s)}
     }
     const p=g.b[r][c];
     if(p){const s=document.createElement('span');s.className='pc '+p[0];s.textContent=GLYPH[p];sq.appendChild(s)}
@@ -420,24 +544,43 @@ function vcNewGame(){
   renderVC();
   if(side==='b')vcBotTurn();
 }
-function vcUndo(){if(vcBusy||!vcG.undo())return;if(vcG.turn!==document.getElementById('vcSide').value)vcG.undo();vcSel=null;vcHintM=null;renderVC()}
-function vcHint(){const m=bestMove(vcG,+document.getElementById('vcElo').value);if(!m)return;vcHintM=m;document.getElementById('vcCoach').textContent=`Sugerencia: ${vcG.rc(m.fr,m.fc)} → ${vcG.rc(m.tr,m.tc)}`;renderVC()}
+function vcUndo(){
+  if(vcBusy||!vcG.undo())return;
+  if(vcG.turn!==document.getElementById('vcSide').value)vcG.undo();
+  vcSel=null; vcHintM=null; renderVC();
+}
+function vcHint(){
+  const m=bestMove(vcG,+document.getElementById('vcElo').value); if(!m)return;
+  vcHintM=m;
+  document.getElementById('vcCoach').textContent=`Sugerencia: ${vcG.rc(m.fr,m.fc)} → ${vcG.rc(m.tr,m.tc)}`;
+  renderVC();
+}
 function vcBotTurn(){
   vcBusy=true; document.getElementById('vcStatus').textContent='Pensando...';
   setTimeout(()=>{
     try{
       const m=bestMove(vcG,+document.getElementById('vcElo').value);
-      if(m){vcG.apply(m);vcLast=m;STATE.lastMatch=vcG.history.map(x=>x.uci);save();document.getElementById('vcCoach').textContent=`Bot jugó ${vcG.rc(m.fr,m.fc)}${vcG.rc(m.tr,m.tc)}.`}
-    }finally{vcBusy=false;document.getElementById('vcStatus').textContent='Tu turno';renderVC()}
+      if(m){vcG.apply(m);vcLast=m;STATE.lastMatch=vcG.history.map(x=>x.uci);save();
+        document.getElementById('vcCoach').textContent=`Bot jugó ${vcG.rc(m.fr,m.fc)}${vcG.rc(m.tr,m.tc)}.`;
+      }
+    }finally{
+      vcBusy=false; document.getElementById('vcStatus').textContent='Tu turno'; renderVC();
+    }
   },120);
 }
 function renderVC(){
   const side=document.getElementById('vcSide').value;
-  drawBoard('board-vc',vcG,{sel:vcSel,last:vcLast,hint:vcHintM,onClick:(r,c)=>{
+  drawBoard('board-vc',vcG,{sel:vcSel,last:vcLast,hint:vcHintM,flip:side==='b',onClick:(r,c)=>{
     if(vcBusy||vcG.turn!==side)return;
     if(vcSel){
       const m=vcG.moves().find(x=>x.fr===vcSel.r&&x.fc===vcSel.c&&x.tr===r&&x.tc===c);
-      if(m){vcG.apply(m);vcLast=m;vcSel=null;vcHintM=null;renderVC();if(vcG.moves().length)vcBotTurn();return}
+      if(m){
+        vcG.apply(m); vcLast=m; vcSel=null; vcHintM=null;
+        if(m.castle) document.getElementById('vcCoach').textContent='¡Enrocaste! 👑';
+        renderVC();
+        if(vcG.moves().length) vcBotTurn();
+        return;
+      }
     }
     const p=vcG.b[r][c]; vcSel=(p&&p[0]===side)?{r,c}:null; renderVC();
   }});
@@ -483,7 +626,8 @@ function renderPuzzles(){
   drawBoard('board-pz',pzG,{onClick:(r,c)=>{
     const to=pzG.alg(p.sol.slice(2,4));
     if(to.r===r&&to.c===c){
-      const fr=pzG.alg(p.sol.slice(0,2)), m=pzG.moves().find(x=>x.fr===fr.r&&x.fc===fr.c&&x.tr===to.r&&x.tc===to.c);
+      const fr=pzG.alg(p.sol.slice(0,2));
+      const m=pzG.moves().find(x=>x.fr===fr.r&&x.fc===fr.c&&x.tr===to.r&&x.tc===to.c);
       if(m){pzG.apply(m);drawBoard('board-pz',pzG,{});document.getElementById('pzMsg').textContent='¡Correcto!';}
     }else document.getElementById('pzMsg').textContent='Intenta otra casilla.';
   }});
@@ -501,7 +645,11 @@ let cSys=SYSTEMS[0], cIdx=0, cG=new Chess();
 function courseReset(){cIdx=0;cG=new Chess();renderCourse()}
 function courseStep(d){
   cIdx=Math.max(0,Math.min(cSys.moves.length,cIdx+d)); cG=new Chess();
-  for(let i=0;i<cIdx;i++){const u=cSys.moves[i],fr=cG.alg(u.slice(0,2)),to=cG.alg(u.slice(2,4));const m=cG.moves().find(x=>x.fr===fr.r&&x.fc===fr.c&&x.tr===to.r&&x.tc===to.c);if(m)cG.apply(m)}
+  for(let i=0;i<cIdx;i++){
+    const u=cSys.moves[i],fr=cG.alg(u.slice(0,2)),to=cG.alg(u.slice(2,4));
+    const m=cG.moves().find(x=>x.fr===fr.r&&x.fc===fr.c&&x.tr===to.r&&x.tc===to.c);
+    if(m)cG.apply(m);
+  }
   renderCourse();
 }
 function renderCourse(){
@@ -520,25 +668,76 @@ function renderCourse(){
 
 /* Analisis */
 let anMoves=[], anIdx=0, anG=new Chess();
-function loadAnalysisInput(){anMoves=document.getElementById('anInput').value.trim().split(/\s+/).filter(t=>/^[a-h][1-8][a-h][1-8]$/.test(t));anJump(0)}
+function loadAnalysisInput(){
+  anMoves=document.getElementById('anInput').value.trim().split(/\s+/).filter(t=>/^[a-h][1-8][a-h][1-8]$/.test(t));
+  anJump(0);
+}
 function loadLastMatch(){document.getElementById('anInput').value=(STATE.lastMatch||[]).join(' ');loadAnalysisInput()}
 function anJump(i){
   anIdx=Math.max(0,Math.min(anMoves.length,i)); anG=new Chess();
-  for(let k=0;k<anIdx;k++){const u=anMoves[k],fr=anG.alg(u.slice(0,2)),to=anG.alg(u.slice(2,4));const m=anG.moves().find(x=>x.fr===fr.r&&x.fc===fr.c&&x.tr===to.r&&x.tc===to.c);if(m)anG.apply(m)}
+  for(let k=0;k<anIdx;k++){
+    const u=anMoves[k],fr=anG.alg(u.slice(0,2)),to=anG.alg(u.slice(2,4));
+    const m=anG.moves().find(x=>x.fr===fr.r&&x.fc===fr.c&&x.tr===to.r&&x.tc===to.c);
+    if(m)anG.apply(m);
+  }
   drawBoard('board-an',anG,{});
   document.getElementById('anInfo').textContent=`Jugada ${anIdx}/${anMoves.length}`;
 }
 
 /* Ajustes & IA */
-function applySettings(){STATE.theme=document.getElementById('setTheme').value;STATE.coords=document.getElementById('setCoords').checked;save();renderActive()}
+function applySettings(){
+  STATE.theme=document.getElementById('setTheme').value;
+  STATE.coords=document.getElementById('setCoords').checked;
+  save(); renderActive();
+}
 async function wipeCacheAndReload(){
   if('caches'in window){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}
-  if(navigator.serviceWorker){const regs=await navigator.serviceWorker.getRegistrations();await Promise.all(regs.map(r=>r.unregister()))}
+  if(navigator.serviceWorker){
+    const regs=await navigator.serviceWorker.getRegistrations();
+    await Promise.all(regs.map(r=>r.unregister()));
+  }
   location.reload();
 }
-function openAI(){document.getElementById('aiModal').classList.add('open');const m=bestMove(vcG,2100);const d=document.createElement('div');d.className='msg a';d.textContent=m?`Candidata local: ${vcG.rc(m.fr,m.fc)} → ${vcG.rc(m.tr,m.tc)}.`:'Posición final.';document.getElementById('aiLog').appendChild(d)}
+function openAI(){
+  document.getElementById('aiModal').classList.add('open');
+  const m=bestMove(vcG,2100);
+  const d=document.createElement('div'); d.className='msg a';
+  d.textContent=m?`Candidata local: ${vcG.rc(m.fr,m.fc)} → ${vcG.rc(m.tr,m.tc)}.`:'Posición final.';
+  document.getElementById('aiLog').appendChild(d);
+}
 function closeAI(){document.getElementById('aiModal').classList.remove('open')}
-function sendAI(){const i=document.getElementById('aiInput'),q=i.value.trim();if(!q)return;i.value='';const u=document.createElement('div');u.className='msg u';u.textContent=q;document.getElementById('aiLog').appendChild(u);openAI()}
+function sendAI(){
+  const i=document.getElementById('aiInput'),q=i.value.trim(); if(!q)return;
+  i.value='';
+  const u=document.createElement('div'); u.className='msg u'; u.textContent=q;
+  document.getElementById('aiLog').appendChild(u);
+  openAI();
+}
+
+/* PWA: install prompt + registro con logging */
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',(e)=>{
+  e.preventDefault(); deferredPrompt=e;
+  const b=document.getElementById('installBtn'); if(b)b.style.display='inline-block';
+});
+async function doInstall(){
+  if(!deferredPrompt)return;
+  deferredPrompt.prompt();
+  const {outcome}=await deferredPrompt.userChoice;
+  console.log('[PWA] Instalación:',outcome);
+  deferredPrompt=null;
+  document.getElementById('installBtn').style.display='none';
+}
+window.addEventListener('appinstalled',()=>{
+  console.log('[PWA] Instalada ✓');
+  document.getElementById('installBtn').style.display='none';
+});
+
+function updateNet(){
+  document.getElementById('netPill').textContent=navigator.onLine?'Online · Caché lista':'Offline activo';
+}
+window.addEventListener('online',updateNet);
+window.addEventListener('offline',updateNet);
 
 function renderActive(){
   if(activeTab==='vsCoach')renderVC();
@@ -550,8 +749,17 @@ function renderActive(){
 
 document.getElementById('setTheme').value=STATE.theme;
 document.getElementById('setCoords').checked=STATE.coords;
-document.getElementById('netPill').textContent=navigator.onLine?'Online · Caché lista':'Offline activo';
-if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+updateNet();
+
+/* Registro SW con logging (antes silenciabas el error) */
+if('serviceWorker'in navigator){
+  window.addEventListener('load',()=>{
+    navigator.serviceWorker.register('./sw.js')
+      .then(reg=>console.log('[SW] Registrado:',reg.scope))
+      .catch(err=>console.error('[SW] Error:',err));
+  });
+}
+
 vcNewGame(); loadPuzzle(0); courseReset(); anJump(0);
 </script>
 </body>
