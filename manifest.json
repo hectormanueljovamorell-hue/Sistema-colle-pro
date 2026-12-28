@@ -1,7 +1,7 @@
 {
-  "name": "Colle Coach Pro — Gran Maestro Edition",
+  "name": "Colle Coach Pro",
   "short_name": "Colle Coach",
-  "description": "Sistema de entrenamiento y análisis para el juego de damas/colle.",
+  "description": "Entrenador completo de ajedrez: Sistema Colle, táctica, medio juego y finales.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -9,24 +9,10 @@
   "background_color": "#161512",
   "theme_color": "#161512",
   "lang": "es",
+  "categories": ["games", "education"],
   "icons": [
-    {
-      "src": "./icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "./icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "./icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
-    }
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
