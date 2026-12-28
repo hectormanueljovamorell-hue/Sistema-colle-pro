@@ -1,18 +1,32 @@
 {
   "name": "Colle Coach Pro — Gran Maestro Edition",
   "short_name": "Colle Coach",
+  "description": "Sistema de entrenamiento y análisis para el juego de damas/colle.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait-primary",
+  "orientation": "portrait",
   "background_color": "#161512",
   "theme_color": "#161512",
+  "lang": "es",
   "icons": [
     {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='36' fill='%23161512'/%3E%3Ctext x='96' y='132' font-size='108' text-anchor='middle' fill='%2381b64c'%3E%E2%99%9F%3C/text%3E%3C/svg%3E",
+      "src": "./icon-192.png",
       "sizes": "192x192",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
