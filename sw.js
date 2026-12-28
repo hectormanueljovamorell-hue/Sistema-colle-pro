@@ -1,6 +1,8 @@
 /* Service Worker — Colle Coach Pro */
-const CACHE_NAME = 'colle-coach-v1';
-const ASSETS = [
+const CACHE = 'colle-v1';
+const CDN_CACHE = 'colle-cdn-v1';
+
+const LOCAL = [
   './',
   './index.html',
   './manifest.json',
@@ -8,50 +10,56 @@ const ASSETS = [
   './icon-512.png'
 ];
 
-/* INSTALL: precachea los recursos base */
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(ASSETS))
-      .catch((err) => console.warn('[SW] Error precache:', err))
+const CDN = [
+  'https://cdn.jsdelivr.net/npm/chess.js@0.10.3/chess.min.js'
+];
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(
+    caches.open(CACHE)
+      .then(c => c.addAll(LOCAL))
+      .then(() => caches.open(CDN_CACHE))
+      .then(c => Promise.all(CDN.map(u =>
+        fetch(u, { mode: 'cors' })
+          .then(r => r.ok ? c.put(u, r) : null)
+          .catch(() => null)
+      )))
+      .catch(err => console.warn('[SW] precache:', err))
   );
   self.skipWaiting();
 });
 
-/* ACTIVATE: borra cachés antiguas */
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys.filter((key) => key !== CACHE_NAME)
-            .map((key) => caches.delete(key))
-      )
+self.addEventListener('activate', (e) => {
+  e.waitUntil(
+    caches.keys().then(keys =>
+      Promise.all(keys
+        .filter(k => k !== CACHE && k !== CDN_CACHE)
+        .map(k => caches.delete(k)))
     )
   );
   self.clients.claim();
 });
 
-/* FETCH: cache-first con fallback a red */
-self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
+self.addEventListener('fetch', (e) => {
+  if (e.request.method !== 'GET') return;
+  const url = e.request.url;
+  const sameOrigin = url.startsWith(self.location.origin);
+  const isCDN = CDN.some(u => url === u);
 
-  // No interceptar peticiones a otros orígenes (APIs externas, etc.)
-  const url = new URL(event.request.url);
-  if (url.origin !== self.location.origin) return;
-
-  event.respondWith(
-    caches.match(event.request).then((cached) => {
+  e.respondWith(
+    caches.match(e.request).then(cached => {
       if (cached) return cached;
-
-      return fetch(event.request).then((response) => {
-        if (response && response.ok && response.type === 'basic') {
-          const clone = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+      return fetch(e.request).then(res => {
+        if (res && res.ok) {
+          if (sameOrigin && res.type === 'basic') {
+            caches.open(CACHE).then(c => c.put(e.request, res.clone()));
+          } else if (isCDN) {
+            caches.open(CDN_CACHE).then(c => c.put(e.request, res.clone()));
+          }
         }
-        return response;
+        return res;
       }).catch(() => {
-        // Fallback offline: si navegan, devuelve index.html
-        if (event.request.mode === 'navigate') {
+        if (e.request.mode === 'navigate') {
           return caches.match('./index.html');
         }
       });
