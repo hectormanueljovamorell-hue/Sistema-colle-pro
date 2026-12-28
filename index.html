@@ -1,28 +1,28 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#161512">
+<link rel="manifest" href="./manifest.json">
 <title>Colle Coach Pro — Gran Maestro Edition</title>
 <style>
   :root{
-    --bg:#161512;--s:#262421;--s2:#34312d;--s3:#43403b;--ac:#81b64c;--ac2:#6a9938;
+    --bg:#161512;--s:#262421;--s2:#34312d;--s3:#43403b;--ac:#81b64c;
     --tx:#e8e6e3;--mu:#9e9c98;--lt:#ebecd0;--dk:#779556;--hi:#e8b84b;--err:#e05a47;--ok:#5cc27a;
-    --board-scale:100%
+    --board-max:520px
   }
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
   body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--tx);min-height:100vh;display:flex;flex-direction:column}
   button,input,select,textarea{font-family:inherit;color:var(--tx)}
   button{cursor:pointer}
 
-  /* Splash sin bloqueo */
   #splash{position:fixed;inset:0;background:radial-gradient(circle at top,#24301b,#161512 65%);display:flex;align-items:center;justify-content:center;padding:18px;z-index:200}
   .splash-card{width:100%;max-width:440px;background:var(--s);border:1px solid var(--s3);border-radius:16px;padding:22px;box-shadow:0 20px 50px rgba(0,0,0,.6)}
   .splash-card h1{font-size:1.35rem;text-align:center;color:#fff}
   .splash-sub{font-size:.82rem;color:var(--mu);text-align:center;margin:6px 0 14px}
   .bar-wrap{height:8px;background:var(--bg);border-radius:99px;overflow:hidden;margin-bottom:6px}
-  .bar-fill{height:100%;width:100%;background:var(--ac);transition:width .25s}
+  .bar-fill{height:100%;width:100%;background:var(--ac)}
   .checks{list-style:none;font-size:.8rem;display:grid;gap:6px;margin:14px 0 18px}
   .checks li{display:flex;gap:8px;align-items:center;background:var(--s2);padding:7px 10px;border-radius:8px}
   .ok-dot{color:var(--ok);font-weight:700}
@@ -30,10 +30,9 @@
   .splash-actions button{flex:1;padding:12px;border-radius:10px;font-weight:700;border:1px solid var(--s3);background:var(--s2)}
   .splash-actions button.pri{background:var(--ac);color:#14170f;border-color:var(--ac)}
 
-  /* App shell */
   #app{display:flex;flex-direction:column;min-height:100vh}
-  header{position:sticky;top:0;z-index:50;background:rgba(22,21,18,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--s2);padding:8px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
-  .brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:.98rem;color:#fff}
+  header{position:sticky;top:0;z-index:50;background:rgba(22,21,18,.95);backdrop-filter:blur(8px);border-bottom:1px solid var(--s2);padding:8px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+  .brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:.96rem;color:#fff;flex-wrap:wrap}
   .pill{font-size:.72rem;background:var(--s2);border:1px solid var(--s3);padding:3px 8px;border-radius:999px;color:var(--mu)}
   nav{display:flex;gap:4px;overflow-x:auto;padding-bottom:2px;max-width:100%}
   nav button{background:var(--s);border:1px solid var(--s2);padding:6px 10px;border-radius:8px;font-size:.78rem;white-space:nowrap}
@@ -54,37 +53,57 @@
   .btn.sm{padding:5px 9px;font-size:.76rem}
   select,input[type=text],textarea{background:var(--bg);border:1px solid var(--s3);border-radius:8px;padding:8px 10px;font-size:.84rem;width:100%}
 
-  /* Tablero */
-  .board-box{width:min(100%,var(--board-scale));margin:0 auto;aspect-ratio:1;display:grid;grid-template-columns:repeat(8,1fr);border-radius:8px;overflow:hidden;border:2px solid var(--s3);box-shadow:0 10px 28px rgba(0,0,0,.45)}
-  .sq{position:relative;display:flex;align-items:center;justify-content:center;font-size:clamp(1.35rem,6.4vw,3.1rem);user-select:none}
-  .sq.l{background:var(--lt)}.sq.d{background:var(--dk)}
+  .board-box{
+    width:100%;
+    max-width:var(--board-max);
+    margin:0 auto;
+    aspect-ratio:1 / 1;
+    display:grid;
+    grid-template-columns:repeat(8,minmax(0,1fr));
+    grid-template-rows:repeat(8,minmax(0,1fr));
+    border-radius:8px;
+    overflow:hidden;
+    border:2px solid var(--s3);
+    background:#2b2d30;
+    box-shadow:0 10px 28px rgba(0,0,0,.45)
+  }
+  .sq{
+    position:relative;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    min-width:0;
+    min-height:0;
+    font-size:clamp(1.25rem,6vw,3rem);
+    user-select:none
+  }
+  .sq.l{background-color:var(--lt) !important}
+  .sq.d{background-color:var(--dk) !important}
   .sq.sel{box-shadow:inset 0 0 0 4px var(--hi)}
   .sq.lm{box-shadow:inset 0 0 0 3px rgba(232,184,75,.65)}
   .sq.chk{box-shadow:inset 0 0 0 4px var(--err)}
+  .sq.hint{box-shadow:inset 0 0 0 4px #4ea8ff}
   .sq.leg::after{content:"";position:absolute;width:28%;height:28%;border-radius:50%;background:rgba(0,0,0,.28)}
   .sq.leg.occ::after{width:82%;height:82%;border-radius:50%;background:transparent;border:4px solid rgba(0,0,0,.32)}
-  .sq.hint{box-shadow:inset 0 0 0 4px #4ea8ff}
-  .coord-r{position:absolute;top:2px;left:4px;font-size:.58rem;font-weight:700;opacity:.65;pointer-events:none}
-  .coord-f{position:absolute;bottom:1px;right:4px;font-size:.58rem;font-weight:700;opacity:.65;pointer-events:none}
+  .coord-r{position:absolute;top:2px;left:4px;font-size:.58rem;font-weight:700;opacity:.7;pointer-events:none;color:#161512}
+  .coord-f{position:absolute;bottom:1px;right:4px;font-size:.58rem;font-weight:700;opacity:.7;pointer-events:none;color:#161512}
   .pc{line-height:1;pointer-events:none;z-index:2}
   .pc.w{color:#fff;text-shadow:0 1px 2px #000,0 0 2px #000}
-  .pc.b{color:#181818;text-shadow:0 0 1px rgba(255,255,255,.35)}
+  .pc.b{color:#181818;text-shadow:0 0 1px rgba(255,255,255,.4)}
 
   .coach-box{background:var(--bg);border:1px solid var(--s3);border-radius:10px;padding:10px;display:grid;gap:6px}
   .coach-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
   .coach-txt{font-size:.86rem;line-height:1.45}
   .pgn-box{background:var(--bg);border:1px solid var(--s3);border-radius:8px;padding:8px;font-family:ui-monospace,Consolas,monospace;font-size:.78rem;max-height:120px;overflow:auto;color:var(--mu)}
-  .list-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;max-height:360px;overflow:auto}
+  .list-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;max-height:360px;overflow:auto}
   .item{background:var(--bg);border:1px solid var(--s2);border-radius:10px;padding:10px;display:grid;gap:4px;text-align:left}
   .item.active{border-color:var(--ac)}
-  .badge{display:inline-block;font-size:.7rem;padding:2px 7px;border-radius:999px;background:var(--s2);color:var(--hi)}
+  .badge{display:inline-block;font-size:.7rem;padding:2px 7px;border-radius:999px;background:var(--s2);color:var(--hi);width:fit-content}
 
-  /* Modal coronacion */
   .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.68);display:none;align-items:center;justify-content:center;padding:16px;z-index:160}
   .modal-bg.open{display:flex}
   .modal{background:var(--s);border:1px solid var(--s3);border-radius:14px;padding:16px;width:100%;max-width:440px;display:grid;gap:10px;max-height:86vh;overflow:auto}
 
-  /* Boton e IA flotante */
   #aiFab{position:fixed;right:14px;bottom:14px;z-index:120;background:var(--ac);color:#14170f;border:none;border-radius:999px;padding:11px 15px;font-weight:700;font-size:.84rem;box-shadow:0 8px 24px rgba(0,0,0,.45)}
   .chat-log{display:grid;gap:8px;max-height:280px;overflow:auto;background:var(--bg);border:1px solid var(--s3);border-radius:10px;padding:10px}
   .msg{padding:8px 10px;border-radius:9px;font-size:.82rem;line-height:1.45;white-space:pre-line}
@@ -101,16 +120,15 @@
   <div class="splash-card">
     <div style="text-align:center;font-size:2rem">♟</div>
     <h1>Colle Coach Pro</h1>
-    <p class="splash-sub">Gran Maestro Edition · 100% Offline · 15 Aperturas · 15 Defensas</p>
-    <div class="bar-wrap"><div class="bar-fill" id="splashBar"></div></div>
-    <p class="muted" id="splashStatus" style="text-align:center">Motor local listo · 100%</p>
+    <p class="splash-sub">Gran Maestro Edition · 100% Offline · 30 Sistemas</p>
+    <div class="bar-wrap"><div class="bar-fill"></div></div>
+    <p class="muted" style="text-align:center">Motor local listo · 100%</p>
     <ul class="checks">
-      <li><span class="ok-dot">✓</span> Motor legal offline (enroque, al paso, tablas, PGN)</li>
-      <li><span class="ok-dot">✓</span> Motor GM Alpha-Beta + Quiescence + PeSTO</li>
-      <li><span class="ok-dot">✓</span> 30 sistemas (Colle + Aperturas + Defensas) + SM-2</li>
-      <li><span class="ok-dot">✓</span> Puzzles especializados con pistas en 3 pasos</li>
-      <li><span class="ok-dot">✓</span> Caché local &amp; respaldo JSON</li>
-      <li id="voiceCheck"><span class="ok-dot">✓</span> Coach bidireccional (voz ES / modo texto)</li>
+      <li><span class="ok-dot">✓</span> Motor legal offline (enroque, al paso, PGN)</li>
+      <li><span class="ok-dot">✓</span> 30 sistemas (Aperturas + Defensas) + SM-2</li>
+      <li><span class="ok-dot">✓</span> Puzzles con packs offline descargables</li>
+      <li><span class="ok-dot">✓</span> Coach bidireccional + IA local</li>
+      <li id="voiceCheck"><span class="ok-dot">✓</span> Voz en español / modo texto</li>
     </ul>
     <div class="splash-actions">
       <button onclick="enterApp('vsCoach')">Entrar ya</button>
@@ -124,7 +142,7 @@
     <div class="brand">
       <span>♟ Colle Coach Pro</span>
       <span class="pill" id="enginePill">Motor: GM Engine JS</span>
-      <span class="pill" id="eloPill">ELO 1200</span>
+      <span class="pill" id="offlinePill">Offline listo</span>
     </div>
     <nav id="nav">
       <button class="active" data-tab="course">📚 Curso</button>
@@ -138,50 +156,48 @@
   </header>
 
   <main>
-    <!-- CURSO / 30 SISTEMAS -->
     <section class="tab active" id="tab-course">
       <div class="grid-2">
         <div class="card">
           <div class="row" style="justify-content:space-between;margin-bottom:8px">
             <h2 id="courseTitle">Sistema Colle</h2>
-            <span class="badge" id="courseBadge">Apertura · Blancas</span>
+            <span class="badge" id="courseBadge">Apertura</span>
           </div>
           <div class="board-box" id="board-course"></div>
           <div class="row" style="margin-top:10px">
             <button class="btn sm" onclick="courseStep(-1)">← Atrás</button>
             <button class="btn sm pri" onclick="courseStep(1)">Siguiente →</button>
             <button class="btn sm" onclick="courseReset()">Reiniciar</button>
-            <button class="btn sm" onclick="openAI('course')">🤖 Explicar con IA</button>
+            <button class="btn sm" onclick="openAI('course')">🤖 IA</button>
           </div>
           <div class="coach-box" style="margin-top:10px">
-            <div class="coach-txt" id="courseNote">Selecciona un sistema para repasar su idea central.</div>
+            <div class="coach-txt" id="courseNote"></div>
           </div>
           <div class="row" style="margin-top:10px">
             <button class="btn sm pri" onclick="sm2Review('good')">SM-2: Bien</button>
             <button class="btn sm" onclick="sm2Review('hard')">Difícil</button>
-            <button class="btn sm" onclick="sm2Review('again')">Olvidé (Leech)</button>
+            <button class="btn sm" onclick="sm2Review('again')">Olvidé</button>
             <span class="muted" id="sm2Info">Repasos: 0</span>
           </div>
         </div>
         <div class="card">
           <h3>Repertorio (15 Aperturas + 15 Defensas)</h3>
           <div class="row" style="margin-bottom:8px">
-            <button class="btn sm pri" id="fltAll" onclick="setCourseFilter('all')">Todos (30)</button>
-            <button class="btn sm" id="fltOpen" onclick="setCourseFilter('opening')">Aperturas (15)</button>
-            <button class="btn sm" id="fltDef" onclick="setCourseFilter('defense')">Defensas (15)</button>
+            <button class="btn sm pri" onclick="setCourseFilter('all')">Todos</button>
+            <button class="btn sm" onclick="setCourseFilter('opening')">Aperturas</button>
+            <button class="btn sm" onclick="setCourseFilter('defense')">Defensas</button>
           </div>
           <div class="list-grid" id="courseList"></div>
         </div>
       </div>
     </section>
 
-    <!-- ESPECIALISTAS -->
     <section class="tab" id="tab-specialists">
       <div class="card">
         <div class="row" style="justify-content:space-between">
           <div>
             <h2>Bots Especialistas (30 Repertorios)</h2>
-            <p class="muted">Juega contra un bot fiel a la apertura o defensa elegida y te avisa si sales de teoría.</p>
+            <p class="muted">Elige una apertura o defensa y abre un duelo en Vs Coach.</p>
           </div>
           <button class="btn sm pri" onclick="startSpecialistMatch()">Iniciar duelo</button>
         </div>
@@ -189,19 +205,18 @@
       </div>
     </section>
 
-    <!-- VS COACH -->
     <section class="tab" id="tab-vsCoach">
       <div class="grid-2">
         <div class="card">
           <div class="row" style="justify-content:space-between;margin-bottom:8px">
-            <h2 id="vcTitle">Duelo Vs Coach</h2>
+            <h2 id="vcTitle">Vs Coach</h2>
             <span class="badge" id="vcStatus">Tu turno</span>
           </div>
           <div class="board-box" id="board-vc"></div>
           <div class="row" style="margin-top:10px">
             <button class="btn sm" onclick="vcUndo()">↶ Deshacer</button>
             <button class="btn sm pri" onclick="vcNewGame()">↺ Nueva</button>
-            <button class="btn sm" onclick="vcHint()">💡 Pista (3 niveles)</button>
+            <button class="btn sm" onclick="vcHint()">💡 Pista</button>
             <button class="btn sm" onclick="vcRepeatVoice()">🔊 Repetir</button>
             <button class="btn sm" onclick="openAI('vc')">🤖 IA</button>
           </div>
@@ -210,20 +225,12 @@
               <strong>Coach bidireccional</strong>
               <span class="muted" id="vcEval">Eval: 0.0</span>
             </div>
-            <div class="coach-txt" id="vcCoach">Toca una pieza para comenzar.</div>
+            <div class="coach-txt" id="vcCoach">Toca una pieza para empezar.</div>
           </div>
         </div>
         <div class="card">
-          <h3>Configuración de entrenamiento</h3>
+          <h3>Configuración</h3>
           <div style="display:grid;gap:8px">
-            <label class="muted">Modo de entrenamiento
-              <select id="vcMode">
-                <option value="free">Partida libre</option>
-                <option value="opening">Laboratorio de Aperturas</option>
-                <option value="tactics">Táctica y Blunders</option>
-                <option value="endgame">Finales prácticos</option>
-              </select>
-            </label>
             <div class="row">
               <label class="muted" style="flex:1">ELO Coach
                 <select id="vcElo">
@@ -253,7 +260,6 @@
       </div>
     </section>
 
-    <!-- PUZZLES -->
     <section class="tab" id="tab-puzzles">
       <div class="grid-2">
         <div class="card">
@@ -265,29 +271,31 @@
           <div class="row" style="margin-top:10px">
             <button class="btn sm pri" onclick="pzHint()">💡 Pista</button>
             <button class="btn sm" onclick="pzNext()">Siguiente →</button>
-            <button class="btn sm" onclick="openAI('pz')">🤖 Explicar con IA</button>
+            <button class="btn sm" onclick="openAI('pz')">🤖 IA</button>
           </div>
           <div class="coach-box" style="margin-top:10px">
             <div class="coach-txt" id="pzMsg">Encuentra la mejor jugada.</div>
           </div>
         </div>
         <div class="card">
-          <h3>Selector y Mis Errores</h3>
+          <h3>Puzzles y Packs Offline</h3>
+          <div class="row" style="margin-bottom:8px">
+            <button class="btn sm pri" onclick="installExtraPuzzlePack()">+ Pack táctico offline</button>
+            <button class="btn sm" onclick="downloadPuzzlePack()">Guardar .json</button>
+            <label class="btn sm">Importar .json<input type="file" accept=".json" onchange="importPuzzleFile(event)" style="display:none"></label>
+          </div>
           <div class="list-grid" id="pzList"></div>
         </div>
       </div>
     </section>
 
-    <!-- BOTS -->
     <section class="tab" id="tab-bots">
       <div class="card">
         <h2>Bots (Clásicos + Comunidad)</h2>
-        <p class="muted" style="margin-bottom:10px">Elige un bot para abrirlo en Vs Coach con su ELO y estilo.</p>
-        <div class="list-grid" id="botList"></div>
+        <div class="list-grid" id="botList" style="margin-top:10px"></div>
       </div>
     </section>
 
-    <!-- ANALISIS -->
     <section class="tab" id="tab-analysis">
       <div class="grid-2">
         <div class="card">
@@ -298,29 +306,28 @@
             <button class="btn sm" onclick="anJump(anIdx-1)">←</button>
             <button class="btn sm" onclick="anJump(anIdx+1)">→</button>
             <button class="btn sm" onclick="anJump(anMoves.length)">&gt;|</button>
-            <button class="btn sm pri" onclick="copyPGN()">Copiar PGN</button>
-            <button class="btn sm" onclick="openAI('an')">🤖 Analizar con IA</button>
+            <button class="btn sm pri" onclick="copyPGN()">Copiar</button>
+            <button class="btn sm" onclick="openAI('an')">🤖 IA</button>
           </div>
           <div class="coach-box" style="margin-top:10px">
-            <div class="coach-txt" id="anInfo">Carga una partida o pega un PGN/UCI.</div>
+            <div class="coach-txt" id="anInfo">Carga una partida.</div>
           </div>
         </div>
         <div class="card">
-          <h3>PGN / Jugadas</h3>
+          <h3>Jugadas (UCI)</h3>
           <textarea id="anInput" rows="5" placeholder="Ej: e2e4 e7e5 g1f3 b8c6 f1c4"></textarea>
           <div class="row" style="margin-top:8px">
             <button class="btn sm pri" onclick="loadAnalysisFromInput()">Cargar</button>
-            <button class="btn sm" onclick="loadLastMatchToAnalysis()">Cargar última Vs Coach</button>
+            <button class="btn sm" onclick="loadLastMatchToAnalysis()">Última Vs Coach</button>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- AJUSTES -->
     <section class="tab" id="tab-settings">
       <div class="grid-2">
         <div class="card">
-          <h3>Apariencia y Voz</h3>
+          <h3>Apariencia, Audio y Caché</h3>
           <div style="display:grid;gap:8px">
             <label class="muted">Tema del tablero
               <select id="setTheme" onchange="applySettings()">
@@ -330,43 +337,41 @@
                 <option value="obsidian">Obsidiana</option>
               </select>
             </label>
-            <label class="muted">Escala del tablero
-              <select id="setScale" onchange="applySettings()">
-                <option value="100%">100%</option>
-                <option value="90%">90%</option>
-                <option value="80%">80%</option>
+            <label class="muted">Tamaño máximo del tablero
+              <select id="setBoardMax" onchange="applySettings()">
+                <option value="520px">Grande (520px)</option>
+                <option value="440px">Medio (440px)</option>
+                <option value="370px">Compacto (370px)</option>
               </select>
             </label>
             <label class="row muted"><input type="checkbox" id="setCoords" checked onchange="applySettings()"> Coordenadas</label>
-            <label class="row muted"><input type="checkbox" id="setVoice" onchange="applySettings()"> Voz en español (Coach e IA)</label>
+            <label class="row muted"><input type="checkbox" id="setSound" checked onchange="applySettings()"> Sonidos de tablero</label>
+            <label class="row muted"><input type="checkbox" id="setVoice" onchange="applySettings()"> Voz en español</label>
             <label class="row muted"><input type="checkbox" id="setAutoQ" onchange="applySettings()"> Auto-promoción a Dama</label>
+            <div class="row" style="margin-top:4px">
+              <button class="btn sm pri" onclick="forceCacheRefresh()">Actualizar caché SW</button>
+              <button class="btn sm" onclick="exportBackup()">Exportar JSON</button>
+              <button class="btn sm" onclick="resetAllData()">Reiniciar</button>
+            </div>
           </div>
         </div>
         <div class="card">
-          <h3>Motores Descargables / Locales</h3>
+          <h3>Motores</h3>
           <div class="list-grid" id="engineList"></div>
-        </div>
-      </div>
-
-      <div class="card">
-        <h3>Crear / Importar Bot Comunitario (JSON)</h3>
-        <div class="row">
-          <input type="text" id="newBotName" placeholder="Nombre del bot (ej. Tal-Attack)" style="flex:1;min-width:160px">
-          <input type="text" id="newBotElo" placeholder="ELO (ej. 1950)" style="width:110px">
-          <button class="btn sm pri" onclick="addCustomBot()">Añadir Bot</button>
-        </div>
-        <div class="row" style="margin-top:10px">
-          <button class="btn sm" onclick="exportBackup()">Exportar JSON</button>
-          <button class="btn sm" onclick="resetAllData()">Reiniciar datos</button>
+          <h3 style="margin-top:12px">Añadir Bot</h3>
+          <div class="row">
+            <input type="text" id="newBotName" placeholder="Nombre (ej. Tal-Attack)" style="flex:1;min-width:140px">
+            <input type="text" id="newBotElo" placeholder="ELO" style="width:90px">
+            <button class="btn sm pri" onclick="addCustomBot()">Añadir</button>
+          </div>
         </div>
       </div>
     </section>
   </main>
 </div>
 
-<button id="aiFab" onclick="openAI('current')">🤖 Preguntar a la IA</button>
+<button id="aiFab" onclick="openAI('current')">🤖 IA</button>
 
-<!-- Modal IA -->
 <div class="modal-bg" id="aiModal">
   <div class="modal">
     <div class="row" style="justify-content:space-between">
@@ -381,13 +386,12 @@
     </div>
     <div class="chat-log" id="aiLog"></div>
     <div class="row">
-      <input type="text" id="aiInput" placeholder="Pregunta por esta jugada o posición..." style="flex:1">
+      <input type="text" id="aiInput" placeholder="Pregunta sobre la posición..." style="flex:1">
       <button class="btn sm pri" onclick="sendAI()">Enviar</button>
     </div>
   </div>
 </div>
 
-<!-- Modal Coronacion -->
 <div class="modal-bg" id="promoModal">
   <div class="modal">
     <h3>Elegir coronación</h3>
@@ -407,7 +411,7 @@ const THEMES={
   green:{lt:'#ebecd0',dk:'#779556'},
   wood:{lt:'#f0d9b5',dk:'#b58863'},
   ice:{lt:'#e3edf5',dk:'#5b82a6'},
-  obsidian:{lt:'#56595e',dk:'#2b2d30'}
+  obsidian:{lt:'#767a80',dk:'#393c42'}
 };
 
 const SYSTEMS=[
@@ -415,73 +419,74 @@ const SYSTEMS=[
   {id:'london',name:'Sistema Londres',type:'opening',side:'w',moves:['d2d4','d7d5','c1f4','g8f6','e2e3','e7e6','g1f3'],note:'Desarrollo armónico con Af4 antes de e3.'},
   {id:'qgd',name:'Gambito de Dama Rehusado',type:'opening',side:'w',moves:['d2d4','d7d5','c2c4','e7e6','b1c3','g8f6'],note:'Presión central y desarrollo clásico.'},
   {id:'catalan',name:'Apertura Catalana',type:'opening',side:'w',moves:['d2d4','g8f6','c2c4','e7e6','g2g3','d7d5','f1g2'],note:'Fianchetto de rey que domina la gran diagonal.'},
-  {id:'ruy',name:'Ruy López',type:'opening',side:'w',moves:['e2e4','e7e5','g1f3','b8c6','f1b5'],note:'Clavada temprana del caballo de c6 y juego posicional.'},
-  {id:'italian',name:'Italiana / Giuoco Piano',type:'opening',side:'w',moves:['e2e4','e7e5','g1f3','b8c6','f1c4','f8c5'],note:'Control rápido del centro y enroque corto.'},
-  {id:'scotch',name:'Apertura Escocesa',type:'opening',side:'w',moves:['e2e4','e7e5','g1f3','b8c6','d2d4'],note:'Apertura inmediata del centro.'},
-  {id:'vienna',name:'Apertura de Viena',type:'opening',side:'w',moves:['e2e4','e7e5','b1c3','g8f6','f2f4'],note:'Flexibilidad táctica con Cc3 y posible f4.'},
-  {id:'english',name:'Apertura Inglesa',type:'opening',side:'w',moves:['c2c4','e7e5','b1c3','g8f6'],note:'Control asimétrico de d5 y casillas oscuras.'},
-  {id:'reti',name:'Apertura Réti',type:'opening',side:'w',moves:['g1f3','d7d5','c2c4'],note:'Hipermodernismo: atacar el centro desde los flancos.'},
+  {id:'ruy',name:'Ruy López',type:'opening',side:'w',moves:['e2e4','e7e5','g1f3','b8c6','f1b5'],note:'Clavada temprana y juego posicional.'},
+  {id:'italian',name:'Italiana',type:'opening',side:'w',moves:['e2e4','e7e5','g1f3','b8c6','f1c4','f8c5'],note:'Control rápido del centro y enroque corto.'},
+  {id:'scotch',name:'Escocesa',type:'opening',side:'w',moves:['e2e4','e7e5','g1f3','b8c6','d2d4'],note:'Apertura inmediata del centro.'},
+  {id:'vienna',name:'Viena',type:'opening',side:'w',moves:['e2e4','e7e5','b1c3','g8f6','f2f4'],note:'Flexibilidad táctica con Cc3 y f4.'},
+  {id:'english',name:'Inglesa',type:'opening',side:'w',moves:['c2c4','e7e5','b1c3','g8f6'],note:'Control asimétrico de d5.'},
+  {id:'reti',name:'Réti',type:'opening',side:'w',moves:['g1f3','d7d5','c2c4'],note:'Hipermodernismo desde los flancos.'},
   {id:'kings_gambit',name:'Gambito de Rey',type:'opening',side:'w',moves:['e2e4','e7e5','f2f4'],note:'Iniciativa agresiva en el flanco de rey.'},
-  {id:'evans',name:'Gambito Evans',type:'opening',side:'w',moves:['e2e4','e7e5','g1f3','b8c6','f1c4','f8c5','b2b4'],note:'Sacrificio de peón por tempo y centro.'},
-  {id:'bird',name:'Apertura Bird',type:'opening',side:'w',moves:['f2f4','d7d5','g1f3'],note:'Presión sobre e5 desde la primera jugada.'},
-  {id:'trompowsky',name:'Trompowsky',type:'opening',side:'w',moves:['d2d4','g8f6','c1g5'],note:'Rompe la simetría y dobla peones si el negro captura.'},
-  {id:'nimzo_larsen',name:'Larsen',type:'opening',side:'w',moves:['b2b3','e7e5','c1b2'],note:'Fianchetto de dama con juego dinámico.'},
-  {id:'sicilian',name:'Defensa Siciliana',type:'defense',side:'b',moves:['e2e4','c7c5','g1f3','d7d6','d2d4','c5d4'],note:'Desequilibrio inmediato y contrajuego en columna c.'},
-  {id:'french',name:'Defensa Francesa',type:'defense',side:'b',moves:['e2e4','e7e6','d2d4','d7d5'],note:'Cadena de peones sólida con ruptura en c5.'},
-  {id:'caro',name:'Defensa Caro-Kann',type:'defense',side:'b',moves:['e2e4','c7c6','d2d4','d7d5'],note:'Estructura muy sana y buen desarrollo del alfil de c8.'},
-  {id:'kid',name:'Defensa India de Rey',type:'defense',side:'b',moves:['d2d4','g8f6','c2c4','g7g6','b1c3','f8g7'],note:'Ataque clásico en el flanco de rey.'},
-  {id:'nimzo',name:'Defensa Nimzoindia',type:'defense',side:'b',moves:['d2d4','g8f6','c2c4','e7e6','b1c3','f8b4'],note:'Control dinámico de e4.'},
-  {id:'slav',name:'Defensa Eslava',type:'defense',side:'b',moves:['d2d4','d7d5','c2c4','c7c6'],note:'Apoyo sólido a d5 sin encerrar el alfil de c8.'},
-  {id:'petrov',name:'Defensa Petrov',type:'defense',side:'b',moves:['e2e4','e7e5','g1f3','g8f6'],note:'Simetría sólida y contragolpe central.'},
-  {id:'pirc',name:'Defensa Pirc',type:'defense',side:'b',moves:['e2e4','d7d6','d2d4','g8f6','b1c3','g7g6'],note:'Contragolpe flexible tras provocar al centro blanco.'},
-  {id:'alekhine',name:'Defensa Alekhine',type:'defense',side:'b',moves:['e2e4','g8f6','e4e5','f6d5'],note:'Provoca el avance de peones para luego minarlos.'},
-  {id:'scandi',name:'Escandinava',type:'defense',side:'b',moves:['e2e4','d7d5'],note:'Choque frontal inmediato en el centro.'},
-  {id:'dutch',name:'Defensa Holandesa',type:'defense',side:'b',moves:['d2d4','f7f5'],note:'Lucha por e4 y ataque en el flanco de rey.'},
-  {id:'benoni',name:'Benoni Moderna',type:'defense',side:'b',moves:['d2d4','g8f6','c2c4','c7c5','d4d5','e7e6'],note:'Asimetría aguda y casillas claras.'},
-  {id:'grunfeld',name:'Defensa Grünfeld',type:'defense',side:'b',moves:['d2d4','g8f6','c2c4','g7g6','b1c3','d7d5'],note:'Golpe central inmediato contra el centro blanco.'},
+  {id:'evans',name:'Gambito Evans',type:'opening',side:'w',moves:['e2e4','e7e5','g1f3','b8c6','f1c4','f8c5','b2b4'],note:'Sacrificio de peón por tempo.'},
+  {id:'bird',name:'Bird',type:'opening',side:'w',moves:['f2f4','d7d5','g1f3'],note:'Presión sobre e5 desde el inicio.'},
+  {id:'trompowsky',name:'Trompowsky',type:'opening',side:'w',moves:['d2d4','g8f6','c1g5'],note:'Rompe la simetría temprano.'},
+  {id:'larsen',name:'Larsen',type:'opening',side:'w',moves:['b2b3','e7e5','c1b2'],note:'Fianchetto de dama dinámico.'},
+  {id:'sicilian',name:'Siciliana',type:'defense',side:'b',moves:['e2e4','c7c5','g1f3','d7d6','d2d4','c5d4'],note:'Desequilibrio y contrajuego en columna c.'},
+  {id:'french',name:'Francesa',type:'defense',side:'b',moves:['e2e4','e7e6','d2d4','d7d5'],note:'Cadena sólida con ruptura en c5.'},
+  {id:'caro',name:'Caro-Kann',type:'defense',side:'b',moves:['e2e4','c7c6','d2d4','d7d5'],note:'Estructura sana y alfil activo.'},
+  {id:'kid',name:'India de Rey',type:'defense',side:'b',moves:['d2d4','g8f6','c2c4','g7g6','b1c3','f8g7'],note:'Ataque clásico en el flanco de rey.'},
+  {id:'nimzo',name:'Nimzoindia',type:'defense',side:'b',moves:['d2d4','g8f6','c2c4','e7e6','b1c3','f8b4'],note:'Control dinámico de e4.'},
+  {id:'slav',name:'Eslava',type:'defense',side:'b',moves:['d2d4','d7d5','c2c4','c7c6'],note:'Apoyo sólido a d5.'},
+  {id:'petrov',name:'Petrov',type:'defense',side:'b',moves:['e2e4','e7e5','g1f3','g8f6'],note:'Simetría sólida y contragolpe.'},
+  {id:'pirc',name:'Pirc',type:'defense',side:'b',moves:['e2e4','d7d6','d2d4','g8f6','b1c3','g7g6'],note:'Contragolpe flexible.'},
+  {id:'alekhine',name:'Alekhine',type:'defense',side:'b',moves:['e2e4','g8f6','e4e5','f6d5'],note:'Provoca y mina el centro.'},
+  {id:'scandi',name:'Escandinava',type:'defense',side:'b',moves:['e2e4','d7d5'],note:'Choque frontal inmediato.'},
+  {id:'dutch',name:'Holandesa',type:'defense',side:'b',moves:['d2d4','f7f5'],note:'Lucha por e4.'},
+  {id:'benoni',name:'Benoni Moderna',type:'defense',side:'b',moves:['d2d4','g8f6','c2c4','c7c5','d4d5','e7e6'],note:'Asimetría aguda.'},
+  {id:'grunfeld',name:'Grünfeld',type:'defense',side:'b',moves:['d2d4','g8f6','c2c4','g7g6','b1c3','d7d5'],note:'Golpe central contra d4.'},
   {id:'budapest',name:'Gambito Budapest',type:'defense',side:'b',moves:['d2d4','g8f6','c2c4','e7e5'],note:'Táctica temprana en e4.'},
-  {id:'philidor',name:'Defensa Philidor',type:'defense',side:'b',moves:['e2e4','e7e5','g1f3','d7d6'],note:'Solidez compacta y transiciones a finales.'}
+  {id:'philidor',name:'Philidor',type:'defense',side:'b',moves:['e2e4','e7e5','g1f3','d7d6'],note:'Solidez compacta.'}
 ];
 
-const PUZZLES=[
-  {title:'Mate del pasillo',tag:'Mate en 1',fen:'6k1/5ppp/8/8/8/8/8/4R1K1 w - - 0 1',sol:['e1e8'],hints:['Revisa la última fila del rey negro.','La torre controla la octava fila.','Juega Te8#.']},
-  {title:'Ataque doble de caballo',tag:'Táctica',fen:'4k3/8/8/3n4/8/8/2Q5/4K3 w - - 0 1',sol:['c2a4'],hints:['Busca una casilla que dé jaque y ataque otra pieza.','Tu dama puede ir a la banda.','Juega Da4+.']},
-  {title:'Clavada decisiva',tag:'Táctica',fen:'4k3/4r3/8/8/8/8/4B3/4K2R w - - 0 1',sol:['h1h8'],hints:['La torre negra está en la columna e.','Aprovecha el jaque al descubierto o la última fila.','Juega Th8+.']}
+const BASE_PUZZLES=[
+  {title:'Mate del pasillo',tag:'Mate en 1',fen:'6k1/5ppp/8/8/8/8/8/4R1K1 w - - 0 1',sol:['e1e8'],hints:['Revisa la octava fila.','La torre entra sola.','Juega e1e8.']},
+  {title:'Ataque doble',tag:'Táctica',fen:'4k3/8/8/3n4/8/8/2Q5/4K3 w - - 0 1',sol:['c2a4'],hints:['Jaque y ataque a otra pieza.','Lleva la dama a la banda.','Juega c2a4.']},
+  {title:'Clavada decisiva',tag:'Táctica',fen:'4k3/4r3/8/8/8/8/4B3/4K2R w - - 0 1',sol:['h1h8'],hints:['Presiona la última fila.','La torre ataca con jaque.','Juega h1h8.']}
+];
+
+const EXTRA_PUZZLE_PACK=[
+  {title:'Descubierta ganadora',tag:'Pack Offline',fen:'4k3/8/4r3/8/8/4B3/4R3/4K3 w - - 0 1',sol:['e2e6'],hints:['Captura defendida por tu alfil.','Elimina la torre en e6.','Juega e2e6.']},
+  {title:'Mate en 1 con dama',tag:'Pack Offline',fen:'6k1/6pp/6n1/8/8/8/5Q2/6K1 w - - 0 1',sol:['f2f7'],hints:['Apoya la dama con el rey o mira la casilla f7.','Jaque mate en la fila 7.','Juega f2f7.']}
 ];
 
 const BASE_BOTS=[
-  {name:'Martín',elo:450,style:'Principiante amigable'},
-  {name:'Elena',elo:950,style:'Sólida y cautelosa'},
-  {name:'Antonio',elo:1350,style:'Táctico en el centro'},
+  {name:'Martín',elo:450,style:'Principiante'},
+  {name:'Elena',elo:950,style:'Sólida'},
+  {name:'Antonio',elo:1350,style:'Táctico'},
   {name:'Noam',elo:1750,style:'Posicional'},
-  {name:'Beth-Style',elo:2050,style:'Cálculo agresivo'},
-  {name:'Tal-Style',elo:2250,style:'Sacrificios e iniciativa'}
+  {name:'Beth-Style',elo:2050,style:'Agresiva'},
+  {name:'Tal-Style',elo:2250,style:'Sacrificios'}
 ];
 
 const ENGINES=[
-  {id:'gm_js',name:'GM Engine JS',size:'Incluido',desc:'100% offline, activo por defecto.'},
-  {id:'sf16',name:'Stockfish 16.1 Lite',size:'~7 MB',desc:'Perfil WASM configurable.'},
-  {id:'maia1500',name:'Maia 1500',size:'~4 MB',desc:'Estilo humano de nivel medio.'},
-  {id:'lc0',name:'Lc0 Lite',size:'~12 MB',desc:'Red neuronal experimental.'}
+  {id:'gm_js',name:'GM Engine JS',size:'Offline',desc:'Activo por defecto.'},
+  {id:'sf16',name:'Stockfish 16.1 Lite',size:'Perfil',desc:'Selección de perfil local.'},
+  {id:'maia1500',name:'Maia 1500',size:'Perfil',desc:'Estilo humano medio.'}
 ];
 
-/* Motor offline */
 class OfflineChess{
   constructor(fen){this.load(fen||'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1')}
   load(fen){
     const [p,t,c,ep]=fen.trim().split(/\s+/);
     this.b=Array.from({length:8},()=>Array(8).fill(null));
     p.split('/').forEach((row,r)=>{
-      let cIdx=0;
+      let ci=0;
       for(const ch of row){
-        if(/\d/.test(ch))cIdx+=+ch;
-        else{this.b[r][cIdx++]=(ch===ch.toUpperCase()?'w':'b')+ch.toUpperCase()}
+        if(/\d/.test(ch))ci+=+ch;
+        else{this.b[r][ci++]=(ch===ch.toUpperCase()?'w':'b')+ch.toUpperCase()}
       }
     });
-    this.turn=t||'w';
-    this.castling=c||'KQkq';
-    this.ep=(ep&&ep!=='-')?this.algToRC(ep):null;
-    this.history=[];
+    this.turn=t||'w'; this.castling=c||'KQkq';
+    this.ep=(ep&&ep!=='-')?this.algToRC(ep):null; this.history=[];
   }
   algToRC(a){return {r:8-+a[1],c:'abcdefgh'.indexOf(a[0])}}
   rcToAlg(r,c){return 'abcdefgh'[c]+(8-r)}
@@ -500,15 +505,12 @@ class OfflineChess{
           else{res.push({fr:r,fc:c,tr:r+dir,tc:c});if(r===st&&!this.b[r+2*dir][c])res.push({fr:r,fc:c,tr:r+2*dir,tc:c})}
         }
         for(const dc of[-1,1]){
-          const nr=r+dir,nc=c+dc;
-          if(!this.inside(nr,nc))continue;
+          const nr=r+dir,nc=c+dc; if(!this.inside(nr,nc))continue;
           const tg=this.b[nr][nc];
           if(tg&&tg[0]!==col){
             if(nr===pr)['Q','R','B','N'].forEach(q=>res.push({fr:r,fc:c,tr:nr,tc:nc,promo:q}));
             else res.push({fr:r,fc:c,tr:nr,tc:nc});
-          }else if(this.ep&&this.ep.r===nr&&this.ep.c===nc){
-            res.push({fr:r,fc:c,tr:nr,tc:nc,ep:true});
-          }
+          }else if(this.ep&&this.ep.r===nr&&this.ep.c===nc)res.push({fr:r,fc:c,tr:nr,tc:nc,ep:true});
         }
       }else if(t==='N'){
         for(const[dr,dc]of[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]])add(r,c,r+dr,c+dc);
@@ -519,62 +521,31 @@ class OfflineChess{
         for(const[dr,dc]of dirs){let nr=r+dr,nc=c+dc;while(add(r,c,nr,nc)){nr+=dr;nc+=dc}}
       }else if(t==='K'){
         for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++)if(dr||dc)add(r,c,r+dr,c+dc);
-        const row=col==='w'?7:0;
-        const kFlag=col==='w'?'K':'k', qFlag=col==='w'?'Q':'q';
+        const row=col==='w'?7:0, kFlag=col==='w'?'K':'k', qFlag=col==='w'?'Q':'q';
         if(r===row&&c===4&&!this.inCheck(col)){
-          if(this.castling.includes(kFlag)&&!this.b[row][5]&&!this.b[row][6]&&this.b[row][7]===col+'R'&&!this.attacked(row,5,col)&&!this.attacked(row,6,col))
-            res.push({fr:row,fc:4,tr:row,tc:6,castle:'K'});
-          if(this.castling.includes(qFlag)&&!this.b[row][3]&&!this.b[row][2]&&!this.b[row][1]&&this.b[row][0]===col+'R'&&!this.attacked(row,3,col)&&!this.attacked(row,2,col))
-            res.push({fr:row,fc:4,tr:row,tc:2,castle:'Q'});
+          if(this.castling.includes(kFlag)&&!this.b[row][5]&&!this.b[row][6]&&this.b[row][7]===col+'R'&&!this.attacked(row,5,col)&&!this.attacked(row,6,col))res.push({fr:row,fc:4,tr:row,tc:6,castle:'K'});
+          if(this.castling.includes(qFlag)&&!this.b[row][3]&&!this.b[row][2]&&!this.b[row][1]&&this.b[row][0]===col+'R'&&!this.attacked(row,3,col)&&!this.attacked(row,2,col))res.push({fr:row,fc:4,tr:row,tc:2,castle:'Q'});
         }
       }
     }
     return res;
   }
-  attacked(r,c,col){
-    const opp=col==='w'?'b':'w';
-    const g=this.clone(); g.turn=opp;
-    return g.pseudo(opp).some(m=>m.tr===r&&m.tc===c);
-  }
-  inCheck(col){
-    let kr=-1,kc=-1;
-    for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(this.b[r][c]===col+'K'){kr=r;kc=c}
-    return kr===-1?true:this.attacked(kr,kc,col);
-  }
-  moves(col=this.turn){
-    return this.pseudo(col).filter(m=>{
-      const g=this.clone(); g.apply(m); return !g.inCheck(col);
-    });
-  }
+  attacked(r,c,col){const opp=col==='w'?'b':'w';const g=this.clone();g.turn=opp;return g.pseudo(opp).some(m=>m.tr===r&&m.tc===c)}
+  inCheck(col){let kr=-1,kc=-1;for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(this.b[r][c]===col+'K'){kr=r;kc=c}return kr===-1?true:this.attacked(kr,kc,col)}
+  moves(col=this.turn){return this.pseudo(col).filter(m=>{const g=this.clone();g.apply(m);return !g.inCheck(col)})}
   apply(m){
     const p=this.b[m.fr][m.fc];
     this.history.push({b:this.b.map(r=>r.slice()),turn:this.turn,castling:this.castling,ep:this.ep?{...this.ep}:null,uci:this.rcToAlg(m.fr,m.fc)+this.rcToAlg(m.tr,m.tc)+(m.promo?m.promo.toLowerCase():'')});
-    this.b[m.tr][m.tc]=m.promo?(p[0]+m.promo):p;
-    this.b[m.fr][m.fc]=null;
+    this.b[m.tr][m.tc]=m.promo?(p[0]+m.promo):p; this.b[m.fr][m.fc]=null;
     if(m.ep)this.b[m.fr][m.tc]=null;
     if(m.castle==='K'){this.b[m.tr][5]=this.b[m.tr][7];this.b[m.tr][7]=null}
     if(m.castle==='Q'){this.b[m.tr][3]=this.b[m.tr][0];this.b[m.tr][0]=null}
     this.ep=(p[1]==='P'&&Math.abs(m.tr-m.fr)===2)?{r:(m.fr+m.tr)/2,c:m.fc}:null;
     if(p==='wK')this.castling=this.castling.replace(/[KQ]/g,'');
     if(p==='bK')this.castling=this.castling.replace(/[kq]/g,'');
-    if(m.fr===7&&m.fc===7||m.tr===7&&m.tc===7)this.castling=this.castling.replace('K','');
-    if(m.fr===7&&m.fc===0||m.tr===7&&m.tc===0)this.castling=this.castling.replace('Q','');
-    if(m.fr===0&&m.fc===7||m.tr===0&&m.tc===7)this.castling=this.castling.replace('k','');
-    if(m.fr===0&&m.fc===0||m.tr===0&&m.tc===0)this.castling=this.castling.replace('q','');
     this.turn=this.turn==='w'?'b':'w';
   }
-  undo(){
-    const h=this.history.pop(); if(!h)return false;
-    this.b=h.b; this.turn=h.turn; this.castling=h.castling; this.ep=h.ep; return true;
-  }
-  fen(){
-    const rows=this.b.map(r=>{
-      let out='',empty=0;
-      for(const p of r){if(!p)empty++;else{if(empty){out+=empty;empty=0}out+=p[0]==='w'?p[1]:p[1].toLowerCase()}}
-      if(empty)out+=empty; return out;
-    });
-    return `${rows.join('/')} ${this.turn} ${this.castling||'-'} ${this.ep?this.rcToAlg(this.ep.r,this.ep.c):'-'} 0 1`;
-  }
+  undo(){const h=this.history.pop();if(!h)return false;this.b=h.b;this.turn=h.turn;this.castling=h.castling;this.ep=h.ep;return true}
 }
 
 function evalCp(g){
@@ -587,11 +558,9 @@ function evalCp(g){
   }
   return s;
 }
-
 function pickMove(g,elo){
   const ms=g.moves(); if(!ms.length)return null;
-  const noise=Math.max(0,(2200-elo)*0.45);
-  const isW=g.turn==='w';
+  const noise=Math.max(0,(2200-elo)*0.45), isW=g.turn==='w';
   let best=ms[0], bestScore=isW?-Infinity:Infinity;
   for(const m of ms){
     const c=g.clone(); c.apply(m);
@@ -602,23 +571,29 @@ function pickMove(g,elo){
   return best;
 }
 
-/* Estado persistente */
 const STATE=Object.assign({
-  theme:'green',scale:'100%',coords:true,voice:false,autoQ:false,
-  engine:'gm_js',sm2:{},errors:[],customBots:[],lastMatch:[]
-},JSON.parse(localStorage.getItem('colle_pro_state')||'{}'));
-function saveState(){localStorage.setItem('colle_pro_state',JSON.stringify(STATE))}
+  theme:'green',boardMax:'520px',coords:true,sound:true,voice:false,autoQ:false,
+  engine:'gm_js',sm2:{},customBots:[],extraPuzzles:[],lastMatch:[]
+},JSON.parse(localStorage.getItem('colle_pro_v2')||'{}'));
+function saveState(){localStorage.setItem('colle_pro_v2',JSON.stringify(STATE))}
 
+let audioCtx=null;
+function playClick(cap){
+  if(!STATE.sound)return;
+  try{
+    audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+    const o=audioCtx.createOscillator(), g=audioCtx.createGain();
+    o.type='triangle'; o.frequency.value=cap?320:210;
+    g.gain.value=0.05; o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime+0.05);
+  }catch(_){}
+}
 function speak(txt){
   if(!STATE.voice||!('speechSynthesis'in window))return;
   try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang='es-ES';speechSynthesis.speak(u)}catch(_){}
 }
 
-function enterApp(tab){
-  document.getElementById('splash').style.display='none';
-  switchTab(tab||'course');
-}
-
+function enterApp(tab){document.getElementById('splash').style.display='none';switchTab(tab||'course')}
 function switchTab(tab){
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
   document.querySelectorAll('.tab').forEach(s=>s.classList.toggle('active',s.id==='tab-'+tab));
@@ -643,7 +618,7 @@ function renderBoard(elId,chess,opts={}){
     const sq=document.createElement('div');
     const isL=(r+c)%2===0;
     sq.className='sq '+(isL?'l':'d');
-    sq.style.background=isL?t.lt:t.dk;
+    sq.style.backgroundColor=isL?t.lt:t.dk;
     if(opts.sel&&opts.sel.r===r&&opts.sel.c===c)sq.classList.add('sel');
     if(opts.last&&((opts.last.fr===r&&opts.last.fc===c)||(opts.last.tr===r&&opts.last.tc===c)))sq.classList.add('lm');
     if(r===kr&&c===kc)sq.classList.add('chk');
@@ -668,7 +643,7 @@ function renderCourseList(){
   SYSTEMS.filter(s=>courseFilter==='all'||s.type===courseFilter).forEach(s=>{
     const d=document.createElement('button');
     d.className='item'+(s.id===curSys.id?' active':'');
-    d.innerHTML=`<strong>${s.name}</strong><span class="muted">${s.type==='opening'?'Apertura':'Defensa'} · ${s.moves.length} jugadas</span>`;
+    d.innerHTML=`<strong>${s.name}</strong><span class="muted">${s.type==='opening'?'Apertura':'Defensa'}</span>`;
     d.onclick=()=>{curSys=s;courseReset();renderCourseList()};
     box.appendChild(d);
   });
@@ -678,25 +653,22 @@ function courseStep(delta){
   const next=Math.max(0,Math.min(curSys.moves.length,curIdx+delta));
   courseChess=new OfflineChess();
   for(let i=0;i<next;i++){
-    const u=curSys.moves[i];
-    const fr=courseChess.algToRC(u.slice(0,2)), to=courseChess.algToRC(u.slice(2,4));
+    const u=curSys.moves[i], fr=courseChess.algToRC(u.slice(0,2)), to=courseChess.algToRC(u.slice(2,4));
     const m=courseChess.moves().find(x=>x.fr===fr.r&&x.fc===fr.c&&x.tr===to.r&&x.tc===to.c);
     if(m)courseChess.apply(m);
   }
-  curIdx=next; updateCourseUI();
+  curIdx=next; playClick(false); updateCourseUI();
 }
 function updateCourseUI(){
   document.getElementById('courseTitle').textContent=curSys.name;
-  document.getElementById('courseBadge').textContent=(curSys.type==='opening'?'Apertura':'Defensa')+' · '+curIdx+'/'+curSys.moves.length;
-  document.getElementById('courseNote').textContent=`${curSys.note} (${curSys.moves.slice(0,curIdx).join(' ')||'Inicio'})`;
-  const st=STATE.sm2[curSys.id]||{reps:0};
-  document.getElementById('sm2Info').textContent=`Repasos: ${st.reps}`;
+  document.getElementById('courseBadge').textContent=(curSys.type==='opening'?'Apertura':'Defensa')+' '+curIdx+'/'+curSys.moves.length;
+  document.getElementById('courseNote').textContent=curSys.note;
+  document.getElementById('sm2Info').textContent=`Repasos: ${(STATE.sm2[curSys.id]?.reps)||0}`;
   renderBoard('board-course',courseChess,{});
 }
 function sm2Review(q){
-  const st=STATE.sm2[curSys.id]||{reps:0,leeches:0};
-  if(q==='again')st.leeches=(st.leeches||0)+1;
-  else st.reps=(st.reps||0)+1;
+  const st=STATE.sm2[curSys.id]||{reps:0};
+  if(q!=='again')st.reps++;
   STATE.sm2[curSys.id]=st; saveState(); updateCourseUI();
 }
 
@@ -707,60 +679,44 @@ function renderSpecs(){
   SYSTEMS.forEach(s=>{
     const b=document.createElement('button');
     b.className='item'+(selectedSpec.id===s.id?' active':'');
-    b.innerHTML=`<strong>Bot ${s.name}</strong><span class="muted">${s.side==='w'?'Juega Blancas':'Juega Negras'}</span>`;
+    b.innerHTML=`<strong>${s.name}</strong><span class="muted">${s.side==='w'?'Blancas':'Negras'}</span>`;
     b.onclick=()=>{selectedSpec=s;renderSpecs()};
     box.appendChild(b);
   });
 }
 function startSpecialistMatch(){
   document.getElementById('vcSide').value=selectedSpec.side==='w'?'b':'w';
-  document.getElementById('vcMode').value='opening';
   vcNewGame();
-  setVCCoach(`Especialista ${selectedSpec.name} activado. Te avisaré si sales de teoría.`);
+  setVCCoach(`Especialista ${selectedSpec.name}. ${selectedSpec.note}`);
   switchTab('vsCoach');
 }
 
 /* Vs Coach */
 let vcChess=new OfflineChess(), vcSel=null, vcLast=null, vcHintMove=null, vcWaiting=false, pendingPromo=null;
 let vcStats={good:0,inacc:0,blund:0}, vcLastSpeech='';
-
-function setVCCoach(txt){
-  vcLastSpeech=txt;
-  document.getElementById('vcCoach').textContent=txt;
-  speak(txt);
-}
-
+function setVCCoach(txt){vcLastSpeech=txt;document.getElementById('vcCoach').textContent=txt;speak(txt)}
 function vcNewGame(){
   vcChess=new OfflineChess(); vcSel=null; vcLast=null; vcHintMove=null; vcWaiting=false; pendingPromo=null;
   vcStats={good:0,inacc:0,blund:0}; updateVCStats();
   const side=document.getElementById('vcSide').value;
   document.getElementById('vcTitle').textContent=`Vs Coach · ELO ${document.getElementById('vcElo').value}`;
-  setVCCoach(side==='w'?'Nueva partida. Toca una pieza blanca.':'Juegas con negras; el Coach abre...');
+  setVCCoach(side==='w'?'Toca una pieza blanca.':'El Coach mueve primero...');
   renderVC();
   if(side==='b')scheduleVCBot();
 }
-
 function vcUndo(){
-  if(vcWaiting)return;
-  if(!vcChess.undo())return;
+  if(vcWaiting||!vcChess.undo())return;
   const side=document.getElementById('vcSide').value;
   if(vcChess.turn!==side)vcChess.undo();
-  vcSel=null; vcHintMove=null;
-  setVCCoach('Jugada deshecha.');
-  renderVC();
+  vcSel=null; vcHintMove=null; renderVC();
 }
-
 function vcHint(){
-  const ms=vcChess.moves(); if(!ms.length)return;
-  const best=pickMove(vcChess,+document.getElementById('vcElo').value)||ms[0];
+  const best=pickMove(vcChess,+document.getElementById('vcElo').value); if(!best)return;
   vcHintMove=best;
-  const from=vcChess.rcToAlg(best.fr,best.fc), to=vcChess.rcToAlg(best.tr,best.tc);
-  setVCCoach(`Pista: ${from} → ${to}. Controla casillas clave o captura material.`);
+  setVCCoach(`Sugerencia: ${vcChess.rcToAlg(best.fr,best.fc)} → ${vcChess.rcToAlg(best.tr,best.tc)}.`);
   renderVC();
 }
-
 function vcRepeatVoice(){if(vcLastSpeech)speak(vcLastSpeech)}
-
 function onVCClick(r,c){
   if(vcWaiting||pendingPromo)return;
   const side=document.getElementById('vcSide').value;
@@ -769,93 +725,66 @@ function onVCClick(r,c){
   if(vcSel){
     const matches=vcChess.moves().filter(m=>m.fr===vcSel.r&&m.fc===vcSel.c&&m.tr===r&&m.tc===c);
     if(matches.length){
-      if(matches[0].promo&&!STATE.autoQ){
-        pendingPromo={matches};
-        document.getElementById('promoModal').classList.add('open');
-        return;
-      }
+      if(matches[0].promo&&!STATE.autoQ){pendingPromo={matches};document.getElementById('promoModal').classList.add('open');return}
       commitVCHumanMove(matches.find(x=>x.promo==='Q')||matches[0]);
       return;
     }
   }
-  if(p&&p[0]===side){vcSel={r,c};renderVC()}
-  else{vcSel=null;renderVC()}
+  vcSel=(p&&p[0]===side)?{r,c}:null; renderVC();
 }
-
 function pickPromo(q){
   document.getElementById('promoModal').classList.remove('open');
   if(!pendingPromo)return;
   const m=pendingPromo.matches.find(x=>x.promo===q)||pendingPromo.matches[0];
-  pendingPromo=null;
-  commitVCHumanMove(m);
+  pendingPromo=null; commitVCHumanMove(m);
 }
-
 function commitVCHumanMove(m){
   vcWaiting=true;
   try{
-    const before=evalCp(vcChess);
-    const side=document.getElementById('vcSide').value;
-    vcChess.apply(m);
-    vcLast=m; vcSel=null; vcHintMove=null;
-    const after=evalCp(vcChess);
-    const delta=side==='w'?(after-before):(before-after);
-    if(delta<-250)vcStats.blund++;
-    else if(delta<-90)vcStats.inacc++;
-    else vcStats.good++;
-    updateVCStats();
-    const uci=vcChess.rcToAlg(m.fr,m.fc)+vcChess.rcToAlg(m.tr,m.tc);
-    setVCCoach(`Jugaste ${uci}. ${delta<-250?'Ojo: pérdida material fuerte.':delta<-90?'Imprecisión, revisa seguridad.':'Buena jugada.'}`);
-    renderVC();
-    if(vcChess.moves().length){
-      document.getElementById('vcStatus').textContent='Coach pensando...';
-      scheduleVCBot();
-    }else{
-      document.getElementById('vcStatus').textContent='Fin de partida';
-    }
-  }finally{
-    vcWaiting=false;
-  }
+    const before=evalCp(vcChess), side=document.getElementById('vcSide').value, cap=!!vcChess.b[m.tr][m.tc];
+    vcChess.apply(m); vcLast=m; vcSel=null; vcHintMove=null; playClick(cap);
+    const delta=side==='w'?(evalCp(vcChess)-before):(before-evalCp(vcChess));
+    if(delta<-250)vcStats.blund++; else if(delta<-90)vcStats.inacc++; else vcStats.good++;
+    updateVCStats(); renderVC();
+    if(vcChess.moves().length){document.getElementById('vcStatus').textContent='Pensando...';scheduleVCBot()}
+    else document.getElementById('vcStatus').textContent='Fin';
+  }finally{vcWaiting=false}
 }
-
 function scheduleVCBot(){
   vcWaiting=true;
   setTimeout(()=>{
     try{
-      const elo=+document.getElementById('vcElo').value;
-      const m=pickMove(vcChess,elo);
-      if(!m){document.getElementById('vcStatus').textContent='Fin de partida';return}
-      const uci=vcChess.rcToAlg(m.fr,m.fc)+vcChess.rcToAlg(m.tr,m.tc);
-      vcChess.apply(m);
-      vcLast=m;
+      const m=pickMove(vcChess,+document.getElementById('vcElo').value);
+      if(!m){document.getElementById('vcStatus').textContent='Fin';return}
+      const cap=!!vcChess.b[m.tr][m.tc], uci=vcChess.rcToAlg(m.fr,m.fc)+vcChess.rcToAlg(m.tr,m.tc);
+      vcChess.apply(m); vcLast=m; playClick(cap);
       STATE.lastMatch=vcChess.history.map(h=>h.uci); saveState();
-      setVCCoach(`Coach juega ${uci}. ${vcChess.inCheck(vcChess.turn)?'¡Jaque!':'Mantén tu estructura.'}`);
+      setVCCoach(`Coach juega ${uci}.${vcChess.inCheck(vcChess.turn)?' ¡Jaque!':''}`);
       renderVC();
     }finally{
       vcWaiting=false;
-      document.getElementById('vcStatus').textContent=vcChess.moves().length?'Tu turno':'Fin de partida';
+      document.getElementById('vcStatus').textContent=vcChess.moves().length?'Tu turno':'Fin';
     }
   },140);
 }
-
 function updateVCStats(){
   document.getElementById('kGood').textContent=vcStats.good;
   document.getElementById('kInacc').textContent=vcStats.inacc;
   document.getElementById('kBlund').textContent=vcStats.blund;
 }
-
 function renderVC(){
   renderBoard('board-vc',vcChess,{sel:vcSel,last:vcLast,hint:vcHintMove,onClick:onVCClick});
   const cp=evalCp(vcChess)/100;
   document.getElementById('vcEval').textContent=`Eval: ${cp>=0?'+':''}${cp.toFixed(1)}`;
-  const h=vcChess.history.map((x,i)=>`${Math.floor(i/2)+1}${i%2===0?'.':'...'}${x.uci}`);
-  document.getElementById('vcPgn').textContent=h.length?h.join(' '):'Sin jugadas aún.';
+  document.getElementById('vcPgn').textContent=vcChess.history.length?vcChess.history.map((x,i)=>`${Math.floor(i/2)+1}${i%2===0?'.':'...'}${x.uci}`).join(' '):'Sin jugadas aún.';
 }
 
 /* Puzzles */
-let pzIdx=0, pzHintStep=0, pzChess=new OfflineChess(PUZZLES[0].fen);
+function allPuzzles(){return [...BASE_PUZZLES,...(STATE.extraPuzzles||[])]}
+let pzIdx=0, pzHintStep=0, pzChess=new OfflineChess(BASE_PUZZLES[0].fen);
 function renderPuzzles(){
-  const box=document.getElementById('pzList'); box.innerHTML='';
-  PUZZLES.forEach((p,i)=>{
+  const list=allPuzzles(), box=document.getElementById('pzList'); box.innerHTML='';
+  list.forEach((p,i)=>{
     const b=document.createElement('button');
     b.className='item'+(i===pzIdx?' active':'');
     b.innerHTML=`<strong>${p.title}</strong><span class="muted">${p.tag}</span>`;
@@ -864,46 +793,57 @@ function renderPuzzles(){
   });
   updatePuzzleUI();
 }
-function loadPuzzle(i){pzIdx=i%PUZZLES.length;pzHintStep=0;pzChess=new OfflineChess(PUZZLES[pzIdx].fen);renderPuzzles()}
+function loadPuzzle(i){const list=allPuzzles();pzIdx=i%list.length;pzHintStep=0;pzChess=new OfflineChess(list[pzIdx].fen);renderPuzzles()}
 function pzNext(){loadPuzzle(pzIdx+1)}
-function pzHint(){
-  const p=PUZZLES[pzIdx];
-  const txt=p.hints[Math.min(pzHintStep,p.hints.length-1)];
-  pzHintStep++;
-  document.getElementById('pzMsg').textContent=txt;
-  speak(txt);
-}
+function pzHint(){const p=allPuzzles()[pzIdx];const txt=p.hints[Math.min(pzHintStep++,p.hints.length-1)];document.getElementById('pzMsg').textContent=txt;speak(txt)}
 function updatePuzzleUI(){
-  const p=PUZZLES[pzIdx];
+  const p=allPuzzles()[pzIdx];
   document.getElementById('pzTitle').textContent=p.title;
   document.getElementById('pzTag').textContent=p.tag;
   renderBoard('board-pz',pzChess,{onClick:(r,c)=>{
-    const sol=p.sol[0];
-    const to=pzChess.algToRC(sol.slice(2,4));
+    const sol=p.sol[0], to=pzChess.algToRC(sol.slice(2,4));
     if(to.r===r&&to.c===c){
-      const fr=pzChess.algToRC(sol.slice(0,2));
-      const m=pzChess.moves().find(x=>x.fr===fr.r&&x.fc===fr.c&&x.tr===to.r&&x.tc===to.c);
-      if(m){pzChess.apply(m);renderBoard('board-pz',pzChess,{});document.getElementById('pzMsg').textContent='¡Correcto! Táctica resuelta.';}
-    }else{
-      document.getElementById('pzMsg').textContent='No es esa. Usa Pista o inténtalo de nuevo.';
-    }
+      const fr=pzChess.algToRC(sol.slice(0,2)), m=pzChess.moves().find(x=>x.fr===fr.r&&x.fc===fr.c&&x.tr===to.r&&x.tc===to.c);
+      if(m){pzChess.apply(m);playClick(true);renderBoard('board-pz',pzChess,{});document.getElementById('pzMsg').textContent='¡Correcto!';}
+    }else document.getElementById('pzMsg').textContent='Intenta otra casilla o pide pista.';
   }});
+}
+function installExtraPuzzlePack(){
+  const existing=new Set((STATE.extraPuzzles||[]).map(x=>x.title));
+  EXTRA_PUZZLE_PACK.forEach(p=>{if(!existing.has(p.title))STATE.extraPuzzles.push(p)});
+  saveState(); renderPuzzles();
+  document.getElementById('pzMsg').textContent='Pack offline instalado en tu dispositivo.';
+}
+function downloadPuzzlePack(){
+  const blob=new Blob([JSON.stringify(allPuzzles(),null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='colle-puzzles-offline.json';a.click();
+}
+function importPuzzleFile(ev){
+  const f=ev.target.files?.[0]; if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{
+    try{
+      const arr=JSON.parse(r.result);
+      if(Array.isArray(arr)){
+        STATE.extraPuzzles=[...(STATE.extraPuzzles||[]),...arr.filter(x=>x&&x.fen&&Array.isArray(x.sol))];
+        saveState(); renderPuzzles();
+        document.getElementById('pzMsg').textContent=`Importados ${arr.length} puzzles.`;
+      }
+    }catch(_){document.getElementById('pzMsg').textContent='JSON no válido.'}
+  };
+  r.readAsText(f);
 }
 
 /* Bots */
 function renderBots(){
   const box=document.getElementById('botList'); box.innerHTML='';
   [...BASE_BOTS,...STATE.customBots].forEach(bot=>{
-    const b=document.createElement('button');
-    b.className='item';
+    const b=document.createElement('button'); b.className='item';
     b.innerHTML=`<strong>${bot.name}</strong><span class="badge">ELO ${bot.elo}</span><span class="muted">${bot.style||'Comunidad'}</span>`;
     b.onclick=()=>{
       const sel=document.getElementById('vcElo');
-      const opts=[...sel.options].map(o=>+o.value);
-      const nearest=opts.reduce((a,c)=>Math.abs(c-bot.elo)<Math.abs(a-bot.elo)?c:a,1200);
-      sel.value=String(nearest);
-      document.getElementById('eloPill').textContent='ELO '+bot.elo;
-      vcNewGame(); switchTab('vsCoach');
+      const nearest=[...sel.options].map(o=>+o.value).reduce((a,c)=>Math.abs(c-bot.elo)<Math.abs(a-bot.elo)?c:a,1200);
+      sel.value=String(nearest); vcNewGame(); switchTab('vsCoach');
     };
     box.appendChild(b);
   });
@@ -912,17 +852,12 @@ function renderBots(){
 /* Analisis */
 let anMoves=[], anIdx=0, anChess=new OfflineChess();
 function loadAnalysisFromInput(){
-  const raw=document.getElementById('anInput').value.trim();
-  anMoves=raw.split(/\s+/).map(t=>t.replace(/^\d+\.+/,'')).filter(t=>/^[a-h][1-8][a-h][1-8][qrbn]?$/i.test(t));
+  anMoves=document.getElementById('anInput').value.trim().split(/\s+/).filter(t=>/^[a-h][1-8][a-h][1-8][qrbn]?$/i.test(t));
   anJump(0);
 }
-function loadLastMatchToAnalysis(){
-  document.getElementById('anInput').value=(STATE.lastMatch||[]).join(' ');
-  loadAnalysisFromInput();
-}
+function loadLastMatchToAnalysis(){document.getElementById('anInput').value=(STATE.lastMatch||[]).join(' ');loadAnalysisFromInput()}
 function anJump(i){
-  anIdx=Math.max(0,Math.min(anMoves.length,i));
-  anChess=new OfflineChess();
+  anIdx=Math.max(0,Math.min(anMoves.length,i)); anChess=new OfflineChess();
   for(let k=0;k<anIdx;k++){
     const u=anMoves[k], fr=anChess.algToRC(u.slice(0,2)), to=anChess.algToRC(u.slice(2,4));
     const m=anChess.moves().find(x=>x.fr===fr.r&&x.fc===fr.c&&x.tr===to.r&&x.tc===to.c);
@@ -932,19 +867,17 @@ function anJump(i){
   const cp=evalCp(anChess)/100;
   document.getElementById('anInfo').textContent=`Jugada ${anIdx}/${anMoves.length} · Eval: ${cp>=0?'+':''}${cp.toFixed(1)}`;
 }
-function copyPGN(){
-  const txt=document.getElementById('anInput').value||anMoves.join(' ');
-  navigator.clipboard?.writeText(txt).catch(()=>{});
-}
+function copyPGN(){navigator.clipboard?.writeText(document.getElementById('anInput').value||anMoves.join(' ')).catch(()=>{})}
 
-/* Ajustes & Motores */
+/* Ajustes */
 function applySettings(){
   STATE.theme=document.getElementById('setTheme').value;
-  STATE.scale=document.getElementById('setScale').value;
+  STATE.boardMax=document.getElementById('setBoardMax').value;
   STATE.coords=document.getElementById('setCoords').checked;
+  STATE.sound=document.getElementById('setSound').checked;
   STATE.voice=document.getElementById('setVoice').checked;
   STATE.autoQ=document.getElementById('setAutoQ').checked;
-  document.documentElement.style.setProperty('--board-scale',STATE.scale);
+  document.documentElement.style.setProperty('--board-max',STATE.boardMax);
   saveState();
   updateCourseUI(); renderVC(); updatePuzzleUI(); anJump(anIdx);
 }
@@ -959,71 +892,65 @@ function renderEngines(){
   });
 }
 function addCustomBot(){
-  const name=document.getElementById('newBotName').value.trim();
-  const elo=+document.getElementById('newBotElo').value||1500;
+  const name=document.getElementById('newBotName').value.trim(), elo=+document.getElementById('newBotElo').value||1500;
   if(!name)return;
-  STATE.customBots.push({name,elo,style:'Bot importado'});
-  saveState(); document.getElementById('newBotName').value='';
-  renderBots(); alert('Bot añadido.');
+  STATE.customBots.push({name,elo,style:'Comunidad'}); saveState();
+  document.getElementById('newBotName').value=''; renderBots();
+}
+async function forceCacheRefresh(){
+  if('caches'in window){
+    const keys=await caches.keys();
+    await Promise.all(keys.map(k=>caches.delete(k)));
+  }
+  if(navigator.serviceWorker?.controller)navigator.serviceWorker.controller.postMessage({type:'SKIP_WAITING'});
+  location.reload();
 }
 function exportBackup(){
   const blob=new Blob([JSON.stringify(STATE,null,2)],{type:'application/json'});
-  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='colle-coach-backup.json'; a.click();
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='colle-coach-backup.json';a.click();
 }
-function resetAllData(){localStorage.removeItem('colle_pro_state');location.reload()}
+function resetAllData(){localStorage.removeItem('colle_pro_v2');location.reload()}
 
-/* IA Especializada */
+/* IA */
 let aiContext='current';
-function getActiveChess(){
-  if(aiContext==='course')return courseChess;
-  if(aiContext==='pz')return pzChess;
-  if(aiContext==='an')return anChess;
-  return vcChess;
-}
+function getActiveChess(){return aiContext==='course'?courseChess:aiContext==='pz'?pzChess:aiContext==='an'?anChess:vcChess}
 function openAI(ctx){aiContext=ctx;document.getElementById('aiModal').classList.add('open');askAIQuick('plan')}
 function closeAI(){document.getElementById('aiModal').classList.remove('open')}
 function pushAI(cls,txt){
-  const log=document.getElementById('aiLog');
-  const d=document.createElement('div'); d.className='msg '+cls; d.textContent=txt;
-  log.appendChild(d); log.scrollTop=log.scrollHeight;
+  const log=document.getElementById('aiLog'), d=document.createElement('div');
+  d.className='msg '+cls; d.textContent=txt; log.appendChild(d); log.scrollTop=log.scrollHeight;
   if(cls==='a')speak(txt);
 }
-function analyzePosition(g,topic){
-  const cp=evalCp(g)/100;
-  const best=pickMove(g,2200);
-  const bestUci=best?g.rcToAlg(best.fr,best.fc)+g.rcToAlg(best.tr,best.tc):'ninguna';
+function askAIQuick(topic){
+  const g=getActiveChess(), cp=evalCp(g)/100, best=pickMove(g,2200);
+  const uci=best?g.rcToAlg(best.fr,best.fc)+g.rcToAlg(best.tr,best.tc):'ninguna';
   const phase=g.history.length<12?'apertura':g.history.length<34?'medio juego':'final';
-  if(topic==='threats')return g.inCheck(g.turn)?'Hay jaque directo sobre el rey; prioriza cubrir, mover el rey o capturar.':`Turno de ${g.turn==='w'?'Blancas':'Negras'}. Vigila piezas sin defensa y columnas abiertas.`;
-  if(topic==='best')return `Mejor jugada sugerida por el motor: ${bestUci} (Eval ${cp>=0?'+':''}${cp.toFixed(1)}).`;
-  if(topic==='phase')return `Estamos en fase de ${phase}. Balance actual: ${cp>=0?'+':''}${cp.toFixed(1)}.`;
-  return `Plan recomendado: ${bestUci} como candidata principal. Coordina tus piezas hacia el centro y evita debilitar el enroque.`;
+  let txt=`Plan: ${uci} como candidata. Eval ${cp>=0?'+':''}${cp.toFixed(1)}.`;
+  if(topic==='threats')txt=g.inCheck(g.turn)?'Hay jaque: cubre, mueve el rey o captura.':'Sin jaque directo; vigila piezas sueltas.';
+  if(topic==='best')txt=`Mejor jugada local: ${uci}.`;
+  if(topic==='phase')txt=`Fase de ${phase} · Balance ${cp>=0?'+':''}${cp.toFixed(1)}.`;
+  pushAI('a',txt);
 }
-function askAIQuick(topic){pushAI('a',analyzePosition(getActiveChess(),topic))}
 function sendAI(){
-  const inp=document.getElementById('aiInput'); const q=inp.value.trim(); if(!q)return;
+  const inp=document.getElementById('aiInput'), q=inp.value.trim(); if(!q)return;
   inp.value=''; pushAI('u',q);
-  const g=getActiveChess();
   const low=q.toLowerCase();
-  const topic=low.includes('amenaz')||low.includes('jaque')?'threats':low.includes('mejor')||low.includes('jugad')?'best':low.includes('fase')?'phase':'plan';
-  pushAI('a',analyzePosition(g,topic));
+  askAIQuick(low.includes('amenaz')||low.includes('jaque')?'threats':low.includes('mejor')?'best':low.includes('fase')?'phase':'plan');
 }
 
-/* Inicio */
+/* Arranque */
 document.getElementById('setTheme').value=STATE.theme;
-document.getElementById('setScale').value=STATE.scale;
+document.getElementById('setBoardMax').value=STATE.boardMax;
 document.getElementById('setCoords').checked=STATE.coords;
+document.getElementById('setSound').checked=STATE.sound;
 document.getElementById('setVoice').checked=STATE.voice;
 document.getElementById('setAutoQ').checked=STATE.autoQ;
-document.documentElement.style.setProperty('--board-scale',STATE.scale);
-if(!('speechSynthesis'in window)){
-  document.getElementById('voiceCheck').innerHTML='<span class="ok-dot">✓</span> Coach bidireccional (modo texto en este visor)';
-}
-updateCourseUI();
-renderCourseList();
-vcNewGame();
-updatePuzzleUI();
-anJump(0);
+document.documentElement.style.setProperty('--board-max',STATE.boardMax);
+if(!('speechSynthesis'in window))document.getElementById('voiceCheck').innerHTML='<span class="ok-dot">✓</span> Modo texto en este navegador';
+function updateNetPill(){document.getElementById('offlinePill').textContent=navigator.onLine?'Online · Caché lista':'Offline activo'}
+window.addEventListener('online',updateNetPill); window.addEventListener('offline',updateNetPill); updateNetPill();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+updateCourseUI(); renderCourseList(); vcNewGame(); updatePuzzleUI(); anJump(0);
 </script>
 </body>
 </html>
-
