@@ -1,7 +1,7 @@
 {
   "name": "Colle Coach Pro",
   "short_name": "Colle Coach",
-  "description": "Entrenador completo de ajedrez: Sistema Colle, táctica, medio juego y finales.",
+  "description": "Entrenador completo de ajedrez con motor real, coach interactivo y 30 aperturas.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
